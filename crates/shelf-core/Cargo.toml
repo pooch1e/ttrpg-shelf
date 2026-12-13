@@ -1,0 +1,15 @@
+# shelf-core: library logic (file identity, scanning, database) with no Tauri dependency,
+# so `cargo test -p shelf-core` compiles in seconds.
+[package]
+name = "shelf-core"
+version = "0.1.0"
+edition = "2024"
+authors = ["Joel Kram"]
+description = "Core library logic for ttrpg-shelf"
+license = "MIT"
+
+[dependencies]
+blake3 = "1"
+
+[dev-dependencies]
+tempfile = "3"

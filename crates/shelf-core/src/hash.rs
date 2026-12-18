@@ -1,10 +1,9 @@
 //! File identity — computes a stable ID for a PDF from its size plus a hash of
 //! its first and last megabyte, so tags survive renames and moves without
 //! reading 300 MB files end to end.
-//!
-//! This is learner-owned code: see `docs/briefs/01-hash.md`.
 
-use std::io;
+use std::fs::File;
+use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 
 /// Bytes read from each end of a file.
@@ -17,8 +16,26 @@ pub const CHUNK: u64 = 1024 * 1024;
 /// 2. if the file is at most `2 * CHUNK` bytes: the whole file,
 ///    otherwise: the first `CHUNK` bytes, then the last `CHUNK` bytes.
 pub fn file_id(path: &Path) -> io::Result<String> {
-    let _ = path;
-    todo!("brief 01: implement file_id")
+    let mut file = File::open(path)?;
+    let size = file.metadata()?.len();
+
+    let mut hasher = blake3::Hasher::new();
+    hasher.update(&size.to_le_bytes());
+
+    if size <= 2 * CHUNK {
+        let mut whole = Vec::with_capacity(size as usize);
+        file.read_to_end(&mut whole)?;
+        hasher.update(&whole);
+    } else {
+        let mut buf = vec![0u8; CHUNK as usize];
+        file.read_exact(&mut buf)?;
+        hasher.update(&buf);
+        file.seek(SeekFrom::End(-(CHUNK as i64)))?;
+        file.read_exact(&mut buf)?;
+        hasher.update(&buf);
+    }
+
+    Ok(hasher.finalize().to_hex().to_string())
 }
 
 #[cfg(test)]
@@ -45,7 +62,10 @@ mod tests {
         let dir = TempDir::new().unwrap();
         let id = file_id(&write(&dir, "a.pdf", b"hello")).unwrap();
         assert_eq!(id.len(), 64);
-        assert!(id.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+        assert!(
+            id.chars()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        );
     }
 
     #[test]

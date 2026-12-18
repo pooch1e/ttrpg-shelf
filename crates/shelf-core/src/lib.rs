@@ -1,5 +1,10 @@
 //! shelf-core — the Tauri-independent heart of ttrpg-shelf: file identity,
-//! library scanning and the SQLite catalogue. The desktop shell in `src-tauri`
-//! (and later an R2/PWA server) depends on this crate.
+//! library scanning, the SQLite catalogue and ranged file reads. The desktop
+//! shell in `src-tauri` (and later an R2/PWA server) depends on this crate.
 
+pub mod catalogue;
 pub mod hash;
+pub mod scan;
+pub mod storage;
+
+pub use catalogue::{Book, Catalogue, Error, Result, Root, ScanReport, SortKey};

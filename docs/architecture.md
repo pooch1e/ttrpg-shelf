@@ -15,7 +15,7 @@ ttrpg-shelf/
 ```
  Svelte UI ──invoke()──▶ Tauri commands ──▶ shelf-core ──▶ SQLite (app data dir)
      │                                          │
-     └── pdf.js ◀── streamed file (range reqs) ◀┴── linked library folders (read-only)
+     └── pdf.js ◀── byte ranges (read_book_range) ◀┴── linked library folders (read-only)
 ```
 
 ## Decisions
@@ -23,12 +23,12 @@ ttrpg-shelf/
 | # | Decision | Why |
 |---|----------|-----|
 | 1 | **Tauri 2**: a Rust backend with a web frontend. | Rust has no mature native PDF viewer, but pdf.js is excellent. The web frontend also makes the PWA stretch goal realistic. |
-| 2 | **SvelteKit + TypeScript** with `adapter-static` (SPA). | This is the Tauri-recommended setup. A design kit gets chosen in slice 1. |
+| 2 | **SvelteKit + TypeScript** with `adapter-static` (SPA). Plain CSS with design tokens in `src/app.css`; no component kit yet. | This is the Tauri-recommended setup. The UI is small enough that a kit would be more weight than help. |
 | 3 | **A separate `shelf-core` crate** with no Tauri dependency. | Tests compile in seconds instead of minutes. The R2 backend and the PWA server can reuse it later. |
 | 4 | **Linked library**: the app reads one or more root folders in place and never copies, moves or edits PDFs. | Your Drive stays as it is, and there's no duplicated storage. |
-| 5 | **PDFs are streamed to pdf.js**, never loaded whole into memory or sent over IPC. | 300 MB files would freeze the app. pdf.js fetches only the byte ranges it needs. |
-| 6 | **rusqlite** (synchronous) plus a migrations crate. | It's the gentlest way into Rust. A few thousand rows don't need async database calls. |
-| 7 | **File identity = BLAKE3(size, first 1 MB, last 1 MB)**, or the whole file if it's ≤ 2 MB. | It's fast on a 10 GB library and survives renames. A change in the middle of a large file isn't detected, and we accept that. See brief 01. |
+| 5 | **PDFs are streamed to pdf.js** in byte ranges, never loaded whole into memory or sent over IPC whole. pdf.js uses a `PDFDataRangeTransport` that calls the `read_book_range` command, which returns raw bytes. | 300 MB files would freeze the app. pdf.js fetches only the ranges it needs. A command avoids the CORS and per-platform URL quirks of a custom URL scheme. |
+| 6 | **rusqlite** (synchronous, bundled SQLite in WAL mode) plus `rusqlite_migration`. Rescans use their own connection and only take the write lock after hashing. | A few thousand rows don't need async database calls, and a long scan never blocks saving your page. |
+| 7 | **File identity = BLAKE3(size, first 1 MB, last 1 MB)**, or the whole file if it's ≤ 2 MB. Unchanged files (same path, size and mtime) reuse their stored ID on rescan. | It's fast on a 10 GB library and survives renames. Skipping re-hashing avoids forcing online-only Drive files to download. A change in the middle of a large file isn't detected, and we accept that. |
 | 8 | **Tags** are flat and many-to-many. **Collections** are nested and many-to-many. | One book can be `mothership` + `adventure` and also live in several collections. |
 | 9 | **The first scan turns the folder structure into a collection tree**, one way only. | You start out organised, and the app never writes back to Drive. |
 | 10 | **Rescan on launch and from a button.** There's no file watcher. | Watchers on Drive-synced folders are unreliable. |
@@ -37,17 +37,11 @@ ttrpg-shelf/
 | 13 | **macOS only**, run with `npm run tauri dev`. There's no CI or packaged builds yet. | Keep the MVP small. |
 | 14 | **A storage trait sits between the catalogue and the bytes.** It starts with a `LocalFolder` implementation. | Cloudflare R2 (10 GB free, no download fees) can plug in later for the PWA. |
 
-## Ways of working
-
-- The person learning Rust writes the `shelf-core` pieces from briefs in `docs/briefs/`. Each brief comes with failing tests written first.
-- Claude builds the scaffolding, Tauri plumbing, the pdf.js reader and the UI shell, and reviews the learner's code.
-
 ## Roadmap
 
-**Slice 1: open and read**
+**Slice 1: open and read** ✅
 - Choose root folder(s), scan them, show the books in a sortable list, open one in the pdf.js reader.
 - The reader has continuous scroll, zoom, fit to width, jump to page, an outline sidebar, and remembers your last page.
-- Briefs: 01 file identity, 02 folder scanner (`walkdir`), 03 schema and queries, 04 Tauri commands and shared state.
 
 **Slice 2: organise**
 - Tags, nested collections, the collection tree built from folders on first scan, filters, and handling for missing files.

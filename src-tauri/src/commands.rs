@@ -18,8 +18,8 @@ pub struct AppState {
     pub scanner: Mutex<Catalogue>,
 }
 
-/// pdf.js asks for 64 KiB chunks by default; this only guards against a
-/// runaway request pulling a whole book into memory.
+/// The reader splits larger spans into reads of this size (see `src/lib/pdf.ts`),
+/// so this only guards against a runaway request pulling a whole book into memory.
 const MAX_RANGE_BYTES: u32 = 16 * 1024 * 1024;
 
 #[derive(Debug, Serialize)]

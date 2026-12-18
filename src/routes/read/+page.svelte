@@ -115,7 +115,11 @@
         linkService.setViewer(viewer);
         wireEvents(eventBus, opened.lastPage);
 
-        loadingTask = openDocument(opened.id, opened.size);
+        loadingTask = openDocument(opened.id, opened.size, (err) => {
+          if (destroyed || error) return;
+          error = `Couldn't read part of the file: ${errorMessage(err)}`;
+          loading = false;
+        });
         const pdf = await loadingTask.promise;
         if (destroyed) return;
         pageCount = pdf.numPages;

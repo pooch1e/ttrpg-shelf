@@ -11,7 +11,8 @@
   let { children } = $props();
 
   function onKeydown(event: KeyboardEvent) {
-    if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "d") {
+    // ⌘ only: on macOS, Ctrl+D is "delete forward" in text fields.
+    if (event.metaKey && !event.shiftKey && event.key.toLowerCase() === "d") {
       event.preventDefault();
       toggleDicePanel();
     }

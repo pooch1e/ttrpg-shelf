@@ -43,8 +43,10 @@ cargo test -p shelf-core   # fast core-library tests
 ## Using it
 
 1. Click **Add folder** and pick one or more folders of PDFs. They're scanned straight away, and again each time the app launches.
-2. Sort and filter the list, then click a book to open it.
-3. In the reader, use the outline sidebar, the page box, and zoom (⌘+ / ⌘− / ⌘0 to fit the width). Your page is saved as you read.
+2. Click a book's title (or double-click its row) to open it. Sort the list, filter by title, and use the sidebar to browse collections or filter by tags (match all or any).
+3. Select books (click, ⌘-click or shift-click) to tag them or add them to collections in the panel on the right. Each folder becomes a collection on its first scan; after that, collections are yours to rearrange.
+4. Books whose files disappear show up under **Missing**. They come back with their tags if the file returns, or you can forget them.
+5. In the reader, use the outline sidebar, the page box, and zoom (⌘+ / ⌘− / ⌘0 to fit the width). Your page is saved as you read.
 
 The catalogue lives in `~/Library/Application Support/dev.pooch1e.ttrpgshelf/shelf.db`.
 

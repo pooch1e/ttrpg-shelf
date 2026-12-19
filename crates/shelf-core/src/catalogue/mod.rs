@@ -1,7 +1,16 @@
 //! Catalogue — the SQLite store of library roots and books, plus the rescan
 //! that reconciles it with what's on disk. Books are keyed by `file_id`, so a
 //! renamed or moved file keeps its reading state, and a file that disappears
-//! is marked missing rather than deleted.
+//! is marked missing rather than deleted. Tags, collections and book queries
+//! live in the submodules.
+
+mod collections;
+mod query;
+mod tags;
+
+pub use collections::Collection;
+pub use query::{BookQuery, TagMode};
+pub use tags::{Tag, TagRef};
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -23,12 +32,25 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("no book with id {0}")]
     BookNotFound(String),
+    #[error("no tag with id {0}")]
+    TagNotFound(i64),
+    #[error("no collection with id {0}")]
+    CollectionNotFound(i64),
+    #[error("names can't be empty")]
+    EmptyName,
+    #[error("a tag called \"{0}\" already exists")]
+    TagNameTaken(String),
+    #[error("a collection can't be moved inside itself")]
+    CollectionCycle,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-const MIGRATIONS: &[M<'static>] = &[M::up(
-    "CREATE TABLE roots (
+/// Append new migrations to the end; never edit one that has shipped, because
+/// existing databases record how many they have already applied.
+const MIGRATIONS: &[M<'static>] = &[
+    M::up(
+        "CREATE TABLE roots (
         id       INTEGER PRIMARY KEY,
         path     TEXT    NOT NULL UNIQUE,
         added_at INTEGER NOT NULL
@@ -46,7 +68,33 @@ const MIGRATIONS: &[M<'static>] = &[M::up(
         missing        INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX books_path ON books(path);",
-)];
+    ),
+    M::up(
+        "CREATE TABLE tags (
+        id   INTEGER PRIMARY KEY,
+        name TEXT    NOT NULL UNIQUE COLLATE NOCASE
+    );
+    CREATE TABLE book_tags (
+        book_id TEXT    NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+        tag_id  INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+        PRIMARY KEY (book_id, tag_id)
+    );
+    CREATE INDEX book_tags_tag ON book_tags(tag_id);
+    CREATE TABLE collections (
+        id          INTEGER PRIMARY KEY,
+        parent_id   INTEGER REFERENCES collections(id) ON DELETE CASCADE,
+        name        TEXT    NOT NULL,
+        source_path TEXT    UNIQUE
+    );
+    CREATE TABLE book_collections (
+        book_id       TEXT    NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+        collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+        PRIMARY KEY (book_id, collection_id)
+    );
+    CREATE INDEX book_collections_collection ON book_collections(collection_id);
+    ALTER TABLE roots ADD COLUMN tree_built_at INTEGER;",
+    ),
+];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -66,11 +114,14 @@ pub struct Book {
     pub last_opened_at: Option<i64>,
     pub last_page: Option<u32>,
     pub missing: bool,
+    pub tags: Vec<TagRef>,
+    pub collection_ids: Vec<i64>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SortKey {
+    #[default]
     Title,
     DateAdded,
     LastOpened,
@@ -169,28 +220,36 @@ impl Catalogue {
         Ok(roots)
     }
 
-    /// Lists books that are currently on disk.
-    pub fn books(&self, sort: SortKey) -> Result<Vec<Book>> {
-        let sql = format!(
-            "SELECT {BOOK_COLUMNS} FROM books WHERE missing = 0 ORDER BY {}",
-            sort.order_by()
-        );
-        let mut stmt = self.conn.prepare(&sql)?;
-        let books = stmt
-            .query_map([], book_from_row)?
-            .collect::<rusqlite::Result<_>>()?;
-        Ok(books)
-    }
-
     pub fn book(&self, id: &str) -> Result<Book> {
-        self.conn
+        let mut book = self
+            .conn
             .query_row(
                 &format!("SELECT {BOOK_COLUMNS} FROM books WHERE id = ?1"),
                 params![id],
                 book_from_row,
             )
             .optional()?
-            .ok_or_else(|| Error::BookNotFound(id.to_owned()))
+            .ok_or_else(|| Error::BookNotFound(id.to_owned()))?;
+        self.attach_labels(std::slice::from_mut(&mut book))?;
+        Ok(book)
+    }
+
+    /// Deletes a missing book from the catalogue for good, with its tags and
+    /// collection links. Books still on disk can't be forgotten; they would
+    /// just come back on the next scan.
+    pub fn forget_book(&self, id: &str) -> Result<()> {
+        let deleted = self.conn.execute(
+            "DELETE FROM books WHERE id = ?1 AND missing = 1",
+            params![id],
+        )?;
+        if deleted == 0 {
+            return Err(Error::BookNotFound(id.to_owned()));
+        }
+        self.conn.execute(
+            "DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM book_tags)",
+            [],
+        )?;
+        Ok(())
     }
 
     pub fn mark_opened(&self, id: &str, now: i64) -> Result<()> {
@@ -222,11 +281,21 @@ impl Catalogue {
     ///
     /// Walking and hashing happen before the write transaction opens, so other
     /// connections can keep saving reading progress during a long scan.
+    ///
+    /// The first successful scan of a root also mirrors its folders as a
+    /// collection tree (see `build_folder_tree`).
     pub fn rescan(&mut self, now: i64) -> Result<ScanReport> {
         let mut report = ScanReport::default();
         let mut seen: HashSet<String> = HashSet::new();
         let mut scanned_roots: Vec<i64> = Vec::new();
         let mut identified: Vec<(i64, FoundFile, String)> = Vec::new();
+        let mut trees_to_build: Vec<FolderTree> = Vec::new();
+
+        let pending_trees: HashSet<i64> = self
+            .conn
+            .prepare("SELECT id FROM roots WHERE tree_built_at IS NULL")?
+            .query_map([], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
 
         for root in self.roots()? {
             let Ok(found) = find_pdfs(&root.path) else {
@@ -234,13 +303,26 @@ impl Catalogue {
                 continue;
             };
             scanned_roots.push(root.id);
+            let mut tree = pending_trees.contains(&root.id).then(|| FolderTree {
+                root_id: root.id,
+                root_path: root.path.clone(),
+                placements: Vec::new(),
+            });
             for file in found {
-                match identify(&self.conn, &file)? {
-                    Some(id) if seen.insert(id.clone()) => identified.push((root.id, file, id)),
-                    Some(_) => {}
-                    None => report.failed += 1,
+                let Some(id) = identify(&self.conn, &file)? else {
+                    report.failed += 1;
+                    continue;
+                };
+                // Duplicate copies are catalogued once, but every folder holding
+                // a copy still gets the book in its collection.
+                if let (Some(tree), Some(folder)) = (tree.as_mut(), file.path.parent()) {
+                    tree.placements.push((folder.to_path_buf(), id.clone()));
+                }
+                if seen.insert(id.clone()) {
+                    identified.push((root.id, file, id));
                 }
             }
+            trees_to_build.extend(tree);
         }
 
         let tx = self.conn.transaction()?;
@@ -282,6 +364,10 @@ impl Catalogue {
             }
         }
 
+        for tree in &trees_to_build {
+            build_folder_tree(&tx, tree, now)?;
+        }
+
         tx.commit()?;
         Ok(report)
     }
@@ -312,7 +398,85 @@ fn book_from_row(row: &Row) -> rusqlite::Result<Book> {
         last_opened_at: row.get(5)?,
         last_page: row.get(6)?,
         missing: row.get(7)?,
+        tags: Vec::new(),
+        collection_ids: Vec::new(),
     })
+}
+
+/// The folders of a root seen during its first scan, waiting to become
+/// collections.
+struct FolderTree {
+    root_id: i64,
+    root_path: PathBuf,
+    /// Each book's containing folder.
+    placements: Vec<(PathBuf, String)>,
+}
+
+/// Mirrors a root's folder structure as collections: the root becomes a
+/// top-level collection named after its folder, with each subfolder that holds
+/// PDFs nested beneath it, and every book placed in its own folder's
+/// collection. This runs once per root and only ever writes to the catalogue;
+/// later changes on either side are not synced.
+///
+/// Collections are matched by their source folder, so removing a root and
+/// adding it back reuses the existing tree instead of duplicating it. A root
+/// with no PDFs yet stays pending, so its tree is built once books appear.
+fn build_folder_tree(conn: &Connection, tree: &FolderTree, now: i64) -> Result<()> {
+    if tree.placements.is_empty() {
+        return Ok(());
+    }
+    for (folder, book_id) in &tree.placements {
+        let Ok(relative) = folder.strip_prefix(&tree.root_path) else {
+            continue;
+        };
+        let mut current = ensure_folder_collection(conn, None, &tree.root_path)?;
+        let mut path = tree.root_path.clone();
+        for part in relative.components() {
+            path.push(part);
+            current = ensure_folder_collection(conn, Some(current), &path)?;
+        }
+        conn.execute(
+            "INSERT OR IGNORE INTO book_collections (book_id, collection_id) VALUES (?1, ?2)",
+            params![book_id, current],
+        )?;
+    }
+    conn.execute(
+        "UPDATE roots SET tree_built_at = ?2 WHERE id = ?1",
+        params![tree.root_id, now],
+    )?;
+    Ok(())
+}
+
+fn ensure_folder_collection(conn: &Connection, parent: Option<i64>, folder: &Path) -> Result<i64> {
+    let source = folder.to_string_lossy();
+    if let Some(id) = conn
+        .query_row(
+            "SELECT id FROM collections WHERE source_path = ?1",
+            params![source],
+            |row| row.get(0),
+        )
+        .optional()?
+    {
+        return Ok(id);
+    }
+    let name = folder
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| source.clone().into_owned());
+    conn.execute(
+        "INSERT INTO collections (parent_id, name, source_path) VALUES (?1, ?2, ?3)",
+        params![parent, name, source],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+/// Trims a user-supplied name, rejecting one that is empty.
+fn clean_name(name: &str) -> Result<&str> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        return Err(Error::EmptyName);
+    }
+    Ok(trimmed)
 }
 
 /// Returns the file's ID, reusing the stored one when nothing about the file
@@ -365,7 +529,7 @@ mod tests {
 
         fn titles(&self, sort: SortKey) -> Vec<String> {
             self.cat
-                .books(sort)
+                .books(&BookQuery::sorted(sort))
                 .unwrap()
                 .into_iter()
                 .map(|b| b.title)
@@ -383,7 +547,7 @@ mod tests {
         assert_eq!(fx.titles(SortKey::Title), ["Core", "Mothership"]);
         assert!(
             fx.cat
-                .books(SortKey::Title)
+                .books(&BookQuery::default())
                 .unwrap()
                 .iter()
                 .all(|b| b.added_at == 100)
@@ -404,7 +568,7 @@ mod tests {
         let mut fx = Fixture::new();
         let old = fx.write("Mothership.pdf", b"mothership");
         fx.cat.rescan(1).unwrap();
-        let id = fx.cat.books(SortKey::Title).unwrap()[0].id.clone();
+        let id = fx.cat.books(&BookQuery::default()).unwrap()[0].id.clone();
         fx.cat.set_last_page(&id, 42).unwrap();
 
         fs::rename(&old, fx.dir.path().join("Mothership Core 1e.pdf")).unwrap();
@@ -422,11 +586,11 @@ mod tests {
         let mut fx = Fixture::new();
         let path = fx.write("a.pdf", b"a");
         fx.cat.rescan(1).unwrap();
-        let id = fx.cat.books(SortKey::Title).unwrap()[0].id.clone();
+        let id = fx.cat.books(&BookQuery::default()).unwrap()[0].id.clone();
 
         fs::remove_file(&path).unwrap();
         assert_eq!(fx.cat.rescan(2).unwrap().missing, 1);
-        assert!(fx.cat.books(SortKey::Title).unwrap().is_empty());
+        assert!(fx.cat.books(&BookQuery::default()).unwrap().is_empty());
         assert!(fx.cat.book(&id).unwrap().missing);
 
         fx.write("moved/a.pdf", b"a");
@@ -448,7 +612,7 @@ mod tests {
         let report = fx.cat.rescan(2).unwrap();
         assert_eq!(report.missing, 0);
         assert_eq!(report.unreachable_roots, [sub]);
-        assert_eq!(fx.cat.books(SortKey::Title).unwrap().len(), 1);
+        assert_eq!(fx.cat.books(&BookQuery::default()).unwrap().len(), 1);
     }
 
     #[test]
@@ -475,7 +639,7 @@ mod tests {
 
         let id_of = |title: &str| {
             fx.cat
-                .books(SortKey::Title)
+                .books(&BookQuery::default())
                 .unwrap()
                 .into_iter()
                 .find(|b| b.title == title)
@@ -492,13 +656,13 @@ mod tests {
         let mut fx = Fixture::new();
         fx.write("a.pdf", b"a");
         fx.cat.rescan(1).unwrap();
-        let id = fx.cat.books(SortKey::Title).unwrap()[0].id.clone();
+        let id = fx.cat.books(&BookQuery::default()).unwrap()[0].id.clone();
         fx.cat.set_last_page(&id, 7).unwrap();
 
         let root = fx.cat.roots().unwrap()[0].id;
         fx.cat.remove_root(root).unwrap();
         assert!(fx.cat.roots().unwrap().is_empty());
-        assert!(fx.cat.books(SortKey::Title).unwrap().is_empty());
+        assert!(fx.cat.books(&BookQuery::default()).unwrap().is_empty());
 
         fx.cat.add_root(fx.dir.path(), 5).unwrap();
         fx.cat.rescan(6).unwrap();
@@ -531,8 +695,33 @@ mod tests {
         let mut fx = Fixture::new();
         let path = fx.write("a.pdf", b"a");
         fx.cat.rescan(1).unwrap();
-        let id = fx.cat.books(SortKey::Title).unwrap()[0].id.clone();
+        let id = fx.cat.books(&BookQuery::default()).unwrap()[0].id.clone();
         assert_eq!(fx.cat.book_path(&id).unwrap(), path);
+    }
+
+    #[test]
+    fn upgrading_a_slice_1_database_keeps_its_books() {
+        let dir = TempDir::new().unwrap();
+        let db = dir.path().join("shelf.db");
+        {
+            let mut conn = Connection::open(&db).unwrap();
+            Migrations::from_slice(&MIGRATIONS[..1])
+                .to_latest(&mut conn)
+                .unwrap();
+            conn.execute(
+                "INSERT INTO books (id, path, title, size, mtime, added_at, last_page)
+                 VALUES ('abc', '/x.pdf', 'Old Book', 1, 1, 1, 12)",
+                [],
+            )
+            .unwrap();
+        }
+        let cat = Catalogue::open(&db).unwrap();
+        let book = cat.book("abc").unwrap();
+        assert_eq!(
+            (book.title.as_str(), book.last_page),
+            ("Old Book", Some(12))
+        );
+        assert!(book.tags.is_empty());
     }
 
     #[test]
@@ -548,6 +737,6 @@ mod tests {
             cat.rescan(1).unwrap();
         }
         let cat = Catalogue::open(&db).unwrap();
-        assert_eq!(cat.books(SortKey::Title).unwrap().len(), 1);
+        assert_eq!(cat.books(&BookQuery::default()).unwrap().len(), 1);
     }
 }

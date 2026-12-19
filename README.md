@@ -1,6 +1,6 @@
 # ttrpg-shelf
 
-> ⚠️ **Test / learning project.** I'm using this to learn Rust while building something I'll actually use. Expect rough edges, half-built features, and code written by someone learning the language. It is not production software.
+> ⚠️ **Personal project.** Expect rough edges and half-built features. It is not production software.
 
 ttrpg-shelf is a desktop app for browsing, organising and reading a tabletop RPG PDF collection. It works with big, image-heavy rulebooks of 300 MB or more.
 
@@ -27,7 +27,7 @@ For the reasoning behind these choices, see [`docs/architecture.md`](docs/archit
 crates/shelf-core/   Rust library: file identity, scanning, catalogue (no Tauri)
 src-tauri/           Tauri app: commands, state, file streaming
 src/                 SvelteKit frontend
-docs/                Architecture notes and learning briefs
+docs/                Architecture notes
 ```
 
 ## Running
@@ -40,9 +40,13 @@ npm run tauri dev          # launch the desktop app
 cargo test -p shelf-core   # fast core-library tests
 ```
 
-## Learning briefs
+## Using it
 
-The core library is written exercise by exercise. Each brief in [`docs/briefs/`](docs/briefs/) explains the Rust concepts involved and comes with failing tests to turn green.
+1. Click **Add folder** and pick one or more folders of PDFs. They're scanned straight away, and again each time the app launches.
+2. Sort and filter the list, then click a book to open it.
+3. In the reader, use the outline sidebar, the page box, and zoom (⌘+ / ⌘− / ⌘0 to fit the width). Your page is saved as you read.
+
+The catalogue lives in `~/Library/Application Support/dev.pooch1e.ttrpgshelf/shelf.db`.
 
 ## License
 

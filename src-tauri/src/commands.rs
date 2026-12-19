@@ -1,13 +1,13 @@
 //! Tauri commands — the IPC surface the Svelte UI calls with `invoke()`:
-//! managing library roots, rescanning, listing books, saving reading
-//! progress, and serving byte ranges of a book to pdf.js.
+//! managing library roots, rescanning, querying books, tags and collections,
+//! saving reading progress, and serving byte ranges of a book to pdf.js.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
-use shelf_core::{Book, Catalogue, Root, ScanReport, SortKey, storage};
+use shelf_core::{Book, BookQuery, Catalogue, Collection, Root, ScanReport, Tag, TagRef, storage};
 use tauri::{AppHandle, Manager, State, ipc::Response};
 
 /// Two connections to the same database. Rescans run on their own so a long
@@ -75,8 +75,85 @@ pub async fn rescan(app: AppHandle) -> CmdResult<ScanReport> {
 }
 
 #[tauri::command]
-pub fn list_books(state: State<AppState>, sort: SortKey) -> CmdResult<Vec<Book>> {
-    Ok(catalogue(&state)?.books(sort)?)
+pub fn list_books(state: State<AppState>, query: BookQuery) -> CmdResult<Vec<Book>> {
+    Ok(catalogue(&state)?.books(&query)?)
+}
+
+#[tauri::command]
+pub fn forget_book(state: State<AppState>, id: String) -> CmdResult<()> {
+    Ok(catalogue(&state)?.forget_book(&id)?)
+}
+
+#[tauri::command]
+pub fn list_tags(state: State<AppState>) -> CmdResult<Vec<Tag>> {
+    Ok(catalogue(&state)?.tags()?)
+}
+
+#[tauri::command]
+pub fn tag_books(state: State<AppState>, book_ids: Vec<String>, name: String) -> CmdResult<TagRef> {
+    Ok(catalogue(&state)?.tag_books(&book_ids, &name)?)
+}
+
+#[tauri::command]
+pub fn untag_books(state: State<AppState>, book_ids: Vec<String>, tag_id: i64) -> CmdResult<()> {
+    Ok(catalogue(&state)?.untag_books(&book_ids, tag_id)?)
+}
+
+#[tauri::command]
+pub fn rename_tag(state: State<AppState>, id: i64, name: String) -> CmdResult<()> {
+    Ok(catalogue(&state)?.rename_tag(id, &name)?)
+}
+
+#[tauri::command]
+pub fn delete_tag(state: State<AppState>, id: i64) -> CmdResult<()> {
+    Ok(catalogue(&state)?.delete_tag(id)?)
+}
+
+#[tauri::command]
+pub fn list_collections(state: State<AppState>) -> CmdResult<Vec<Collection>> {
+    Ok(catalogue(&state)?.collections()?)
+}
+
+#[tauri::command]
+pub fn create_collection(
+    state: State<AppState>,
+    name: String,
+    parent_id: Option<i64>,
+) -> CmdResult<Collection> {
+    Ok(catalogue(&state)?.create_collection(&name, parent_id)?)
+}
+
+#[tauri::command]
+pub fn rename_collection(state: State<AppState>, id: i64, name: String) -> CmdResult<()> {
+    Ok(catalogue(&state)?.rename_collection(id, &name)?)
+}
+
+#[tauri::command]
+pub fn move_collection(state: State<AppState>, id: i64, parent_id: Option<i64>) -> CmdResult<()> {
+    Ok(catalogue(&state)?.move_collection(id, parent_id)?)
+}
+
+#[tauri::command]
+pub fn delete_collection(state: State<AppState>, id: i64) -> CmdResult<()> {
+    Ok(catalogue(&state)?.delete_collection(id)?)
+}
+
+#[tauri::command]
+pub fn add_to_collection(
+    state: State<AppState>,
+    book_ids: Vec<String>,
+    collection_id: i64,
+) -> CmdResult<()> {
+    Ok(catalogue(&state)?.add_to_collection(&book_ids, collection_id)?)
+}
+
+#[tauri::command]
+pub fn remove_from_collection(
+    state: State<AppState>,
+    book_ids: Vec<String>,
+    collection_id: i64,
+) -> CmdResult<()> {
+    Ok(catalogue(&state)?.remove_from_collection(&book_ids, collection_id)?)
 }
 
 /// Stamps the book as opened now and returns it, including its last page.

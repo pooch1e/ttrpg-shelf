@@ -29,10 +29,10 @@ ttrpg-shelf/
 | 5 | **PDFs are streamed to pdf.js** in byte ranges, never loaded whole into memory or sent over IPC whole. pdf.js uses a `PDFDataRangeTransport` that calls the `read_book_range` command, which returns raw bytes. | 300 MB files would freeze the app. pdf.js fetches only the ranges it needs. A command avoids the CORS and per-platform URL quirks of a custom URL scheme. |
 | 6 | **rusqlite** (synchronous, bundled SQLite in WAL mode) plus `rusqlite_migration`. Rescans use their own connection and only take the write lock after hashing. | A few thousand rows don't need async database calls, and a long scan never blocks saving your page. |
 | 7 | **File identity = BLAKE3(size, first 1 MB, last 1 MB)**, or the whole file if it's ≤ 2 MB. Unchanged files (same path, size and mtime) reuse their stored ID on rescan. | It's fast on a 10 GB library and survives renames. Skipping re-hashing avoids forcing online-only Drive files to download. A change in the middle of a large file isn't detected, and we accept that. |
-| 8 | **Tags** are flat and many-to-many. **Collections** are nested and many-to-many. | One book can be `mothership` + `adventure` and also live in several collections. |
-| 9 | **The first scan turns the folder structure into a collection tree**, one way only. | You start out organised, and the app never writes back to Drive. |
+| 8 | **Tags** are flat, case-insensitive and many-to-many; a tag no longer on any book is deleted. **Collections** are nested and many-to-many; deleting one keeps its books and moves its subcollections up a level. | One book can be `mothership` + `adventure` and also live in several collections. Deleting a collection should never lose books or a whole subtree by accident. |
+| 9 | **The first scan turns the folder structure into a collection tree**, one way only. Each root becomes a top-level collection named after its folder, with subfolders nested beneath. Collections remember their source folder, so re-adding a root reuses its tree. | You start out organised, and the app never writes back to Drive. |
 | 10 | **Rescan on launch and from a button.** There's no file watcher. | Watchers on Drive-synced folders are unreliable. |
-| 11 | **Missing files are marked missing, not deleted**, and are reattached by ID when they reappear. | Moving files around on Drive never loses your tags. |
+| 11 | **Missing files are marked missing, not deleted**, and are reattached by ID when they reappear. A missing book can be forgotten for good from the Missing view. | Moving files around on Drive never loses your tags. |
 | 12 | **Sort** by title, date added, last opened or size. **Filter** by tags (match all or any), collection, or title text. | Tags replace structured fields like "system" and "publisher" for now. |
 | 13 | **macOS only**, run with `npm run tauri dev`. There's no CI or packaged builds yet. | Keep the MVP small. |
 | 14 | **A storage trait sits between the catalogue and the bytes.** It starts with a `LocalFolder` implementation. | Cloudflare R2 (10 GB free, no download fees) can plug in later for the PWA. |
@@ -43,7 +43,7 @@ ttrpg-shelf/
 - Choose root folder(s), scan them, show the books in a sortable list, open one in the pdf.js reader.
 - The reader has continuous scroll, zoom, fit to width, jump to page, an outline sidebar, and remembers your last page.
 
-**Slice 2: organise**
+**Slice 2: organise** ✅
 - Tags, nested collections, the collection tree built from folders on first scan, filters, and handling for missing files.
 
 **Stretch goals**

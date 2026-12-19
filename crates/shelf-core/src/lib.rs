@@ -7,4 +7,7 @@ pub mod hash;
 pub mod scan;
 pub mod storage;
 
-pub use catalogue::{Book, Catalogue, Error, Result, Root, ScanReport, SortKey};
+pub use catalogue::{
+    Book, BookQuery, Catalogue, Collection, Error, Result, Root, ScanReport, SortKey, Tag, TagMode,
+    TagRef,
+};

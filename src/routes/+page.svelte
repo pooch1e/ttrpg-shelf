@@ -252,32 +252,34 @@
 
   const selectedIds = () => [...selected];
 
+  /** Asks before a destructive change; a dialog that fails to open counts as "no". */
+  async function confirmed(message: string, title: string, okLabel: string) {
+    try {
+      return await confirm(message, { title, kind: "warning", okLabel });
+    } catch (err) {
+      error = errorMessage(err);
+      return false;
+    }
+  }
+
   async function onDeleteCollection(node: CollectionNode) {
     const nested = node.children.length > 0 ? " Its subcollections will move up a level." : "";
-    const ok = await confirm(`Delete the collection “${node.name}”? Books stay in your library.${nested}`, {
-      title: "Delete collection",
-      kind: "warning",
-      okLabel: "Delete",
-    });
-    if (ok) await act(() => deleteCollection(node.id));
+    const message = `Delete the collection “${node.name}”? Books stay in your library.${nested}`;
+    if (await confirmed(message, "Delete collection", "Delete")) await act(() => deleteCollection(node.id));
   }
 
   async function onDeleteTag(tag: Tag) {
-    const ok = await confirm(`Delete the tag “${tag.name}” from ${tag.bookCount} book(s)?`, {
-      title: "Delete tag",
-      kind: "warning",
-      okLabel: "Delete",
-    });
-    if (ok) await act(() => deleteTag(tag.id));
+    const message = `Delete the tag “${tag.name}” from ${tag.bookCount} book(s)?`;
+    if (await confirmed(message, "Delete tag", "Delete")) await act(() => deleteTag(tag.id));
   }
 
   async function onForget() {
     const ids = selectedIds();
-    const ok = await confirm(
-      `Forget ${ids.length === 1 ? "this book" : `${ids.length} books`}? Its tags, collections and reading progress will be deleted.`,
-      { title: "Forget missing books", kind: "warning", okLabel: "Forget" },
-    );
-    if (ok) await act(() => Promise.all(ids.map(forgetBook)));
+    const what = ids.length === 1 ? "this book" : `${ids.length} books`;
+    const message = `Forget ${what}? Tags, collections and reading progress will be deleted.`;
+    if (await confirmed(message, "Forget missing books", "Forget")) {
+      await act(() => Promise.all(ids.map(forgetBook)));
+    }
   }
 
   async function forget(root: Root) {

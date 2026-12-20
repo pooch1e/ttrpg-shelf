@@ -47,6 +47,7 @@ cargo test -p shelf-core   # fast core-library tests
 3. Select books (click, ⌘-click or shift-click) to tag them or add them to collections in the panel on the right. Each folder becomes a collection on its first scan; after that, collections are yours to rearrange.
 4. Books whose files disappear show up under **Missing**. They come back with their tags if the file returns, or you can forget them.
 5. In the reader, use the outline sidebar, the page box, and zoom (⌘+ / ⌘− / ⌘0 to fit the width). Your page is saved as you read.
+6. Press **⌘D** (or the **Dice** button) anywhere to open the dice roller. Use the quick buttons, Adv/Dis, or type notation like `2d6+3`, `4d6kh3` (keep highest 3), `2d20kl1` (keep lowest) or `d%`. Click a past roll to roll it again.
 
 The catalogue lives in `~/Library/Application Support/dev.pooch1e.ttrpgshelf/shelf.db`.
 

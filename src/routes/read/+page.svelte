@@ -10,6 +10,7 @@
   import type { EventBus, PDFLinkService, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
   import { errorMessage, openBook, setLastPage, type Book } from "$lib/api";
   import { loadViewer, openDocument, type OutlineNode } from "$lib/pdf";
+  import { dicePanel, toggleDicePanel } from "$lib/dice-panel.svelte";
 
   const SAVE_DELAY_MS = 800;
 
@@ -171,6 +172,8 @@
       <button onclick={zoomIn} disabled={pageCount === 0} aria-label="Zoom in">+</button>
       <button onclick={fitWidth} disabled={pageCount === 0}>Fit width</button>
     </div>
+
+    <button onclick={toggleDicePanel} aria-pressed={dicePanel.open} title="Dice roller (⌘D)">Dice</button>
   </header>
 
   <div class="body">

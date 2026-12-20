@@ -44,6 +44,7 @@
   import { formatDate, formatSize } from "$lib/format";
   import Inspector from "$lib/components/Inspector.svelte";
   import Sidebar, { type View } from "$lib/components/Sidebar.svelte";
+  import { dicePanel, toggleDicePanel } from "$lib/dice-panel.svelte";
 
   const SORT_STORAGE_KEY = "shelf.sort";
   const TEXT_DEBOUNCE_MS = 150;
@@ -341,6 +342,7 @@
     <header>
       <h1>{roots.length > 0 ? heading : "Shelf"}</h1>
       <div class="actions">
+        <button onclick={toggleDicePanel} aria-pressed={dicePanel.open} title="Dice roller (⌘D)">Dice</button>
         {#if roots.length > 0}
           <button onclick={() => (showFolders = !showFolders)} aria-expanded={showFolders}>
             {roots.length} folder{roots.length === 1 ? "" : "s"}

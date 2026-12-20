@@ -36,6 +36,7 @@ ttrpg-shelf/
 | 12 | **Sort** by title, date added, last opened or size. **Filter** by tags (match all or any), collection, or title text. | Tags replace structured fields like "system" and "publisher" for now. |
 | 13 | **macOS only**, run with `npm run tauri dev`. There's no CI or packaged builds yet. | Keep the MVP small. |
 | 14 | **A storage trait sits between the catalogue and the bytes.** It starts with a `LocalFolder` implementation. | Cloudflare R2 (10 GB free, no download fees) can plug in later for the PWA. |
+| 15 | **GM tools live in the frontend.** The dice roller is pure TypeScript (`src/lib/dice.ts`, tested with Vitest) using `crypto.getRandomValues` with rejection sampling; its history is kept in `localStorage`, not SQLite. | It's UI state with no need for Rust or IPC, it runs unchanged in the future PWA, and roll history isn't worth a database migration. |
 
 ## Roadmap
 
@@ -46,9 +47,11 @@ ttrpg-shelf/
 **Slice 2: organise** ✅
 - Tags, nested collections, the collection tree built from folders on first scan, filters, and handling for missing files.
 
+**GM tools: dice roller** ✅
+- A floating panel (⌘D) with quick dice, advantage/disadvantage, dice notation with keep highest/lowest, and roll history.
+
 **Stretch goals**
 - Cover thumbnails (drawn by pdf.js, cached on disk by Rust).
 - Full-text search.
 - Highlights and notes.
-- GM tools such as dice rollers.
 - R2 storage and a PWA for mobile, with lossy PDF compression as an option at that point.

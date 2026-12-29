@@ -1,12 +1,13 @@
 <!--
-  DiceRoller — a floating panel for rolling dice from anywhere in the app:
-  quick buttons for common dice, advantage and disadvantage, free-form
+  DiceRoller — a module for rolling dice from anywhere in the app: quick
+  buttons for common dice, advantage and disadvantage, free-form
   notation, the latest result with its breakdown, and a short history where
   any past roll can be rolled again.
 -->
 <script lang="ts">
+  import { onMount } from "svelte";
   import { roll, type Roll } from "$lib/dice";
-  import { dicePanel } from "$lib/dice-panel.svelte";
+  import { Button, SectionHeading, TextField } from "$lib/ui";
 
   const HISTORY_KEY = "shelf.diceHistory";
   const HISTORY_LIMIT = 20;
@@ -68,16 +69,7 @@
     saveHistory();
   }
 
-  function onPanelKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      dicePanel.open = false;
-    }
-  }
-
-  $effect(() => {
-    if (dicePanel.open) inputEl?.focus();
-  });
+  onMount(() => inputEl?.focus());
 </script>
 
 {#snippet breakdown(result: Roll)}
@@ -96,159 +88,109 @@
   {/each}
 {/snippet}
 
-{#if dicePanel.open}
-  <div class="roller" aria-label="Dice roller" role="dialog" tabindex="-1" onkeydown={onPanelKeydown}>
-    <header>
-      <h2>Dice</h2>
-      <button class="close" aria-label="Close dice roller" onclick={() => (dicePanel.open = false)}>×</button>
-    </header>
-
-    <div class="result" aria-live="polite">
-      {#if latest}
-        <div class="total">{latest.total}</div>
-        <div class="expression">{latest.expression}</div>
-        <div class="parts">{@render breakdown(latest)}</div>
-      {:else}
-        <div class="placeholder">Pick a die or type a roll.</div>
-      {/if}
-    </div>
-
-    <div class="quick">
-      {#each QUICK_DICE as sides (sides)}
-        <button onclick={() => rollExpression(`d${sides}`)}>d{sides}</button>
-      {/each}
-      <button title="2d20, keep highest" onclick={() => rollExpression("2d20kh1")}>Adv</button>
-      <button title="2d20, keep lowest" onclick={() => rollExpression("2d20kl1")}>Dis</button>
-    </div>
-
-    <form onsubmit={submit}>
-      <input
-        bind:this={inputEl}
-        bind:value={input}
-        placeholder="2d6+3, 4d6kh3, d%"
-        aria-label="Dice to roll"
-        aria-invalid={error != null}
-        aria-describedby={error ? "dice-error" : undefined}
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <button class="primary" type="submit">Roll</button>
-    </form>
-    {#if error}
-      <p id="dice-error" class="error">{error}</p>
+<div class="roller">
+  <div class="result" aria-live="polite">
+    {#if latest}
+      <div class="total">{latest.total}</div>
+      <div class="expression">{latest.expression}</div>
+      <div class="parts">{@render breakdown(latest)}</div>
+    {:else}
+      <div class="expression">Pick a die or type a roll.</div>
     {/if}
+  </div>
 
-    {#if history.length > 1}
-      <div class="history-head">
-        <h3>Recent</h3>
-        <button class="link" onclick={clearHistory}>Clear</button>
-      </div>
+  <div class="quick">
+    {#each QUICK_DICE as sides (sides)}
+      <Button onclick={() => rollExpression(`d${sides}`)}>d{sides}</Button>
+    {/each}
+    <Button title="2d20, keep highest" onclick={() => rollExpression("2d20kh1")}>Adv</Button>
+    <Button title="2d20, keep lowest" onclick={() => rollExpression("2d20kl1")}>Dis</Button>
+  </div>
+
+  <form onsubmit={submit}>
+    <TextField
+      label="Dice to roll"
+      bind:element={inputEl}
+      bind:value={input}
+      placeholder="2d6+3, 4d6kh3, d%"
+      invalid={error != null}
+      aria-describedby={error ? "dice-error" : undefined}
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <Button variant="primary" type="submit">Roll</Button>
+  </form>
+  {#if error}
+    <p id="dice-error" class="error">{error}</p>
+  {/if}
+
+  {#if history.length > 1}
+    <div>
+      <SectionHeading>
+        Recent
+        {#snippet action()}<Button variant="ghost" onclick={clearHistory}>Clear</Button>{/snippet}
+      </SectionHeading>
       <ol class="history">
         {#each history.slice(1) as past, i (i)}
           <li>
-            <button title="Roll again" onclick={() => rollExpression(past.expression)}>
+            <button type="button" title="Roll again" onclick={() => rollExpression(past.expression)}>
               <span class="past-expression">{past.expression}</span>
               <span class="past-total">{past.total}</span>
             </button>
           </li>
         {/each}
       </ol>
-    {/if}
-  </div>
-{/if}
+    </div>
+  {/if}
+</div>
 
 <style>
-  /* Bottom-left sits over the sidebar or outline, which keeps the library's
-     inspector and the reader's page and zoom controls uncovered. */
   .roller {
-    position: fixed;
-    left: var(--space-3);
-    bottom: var(--space-3);
-    z-index: 20;
-    width: 300px;
-    max-height: calc(100vh - 2 * var(--space-3) - 56px);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    overflow-y: auto;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  h2 {
-    margin: 0;
-    font: 600 16px var(--font-title);
-  }
-
-  h3 {
-    margin: 0;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-  }
-
-  .close {
-    border: none;
-    background: none;
-    padding: 0 var(--space-1);
-    min-height: 0;
-    font-size: 18px;
-    line-height: 1;
-    color: var(--text-muted);
   }
 
   .result {
-    min-height: 88px;
     display: flex;
     flex-direction: column;
+    flex: none;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: var(--space-0);
+    min-height: 96px;
     padding: var(--space-2);
-    background: var(--surface-2);
-    border-radius: var(--radius);
+    border-radius: var(--radius-m);
+    background: var(--hover);
     text-align: center;
   }
 
   .total {
-    font: 600 40px/1 var(--font-title);
+    font-family: var(--font-title);
+    font-size: var(--fs-display);
+    font-weight: 600;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
   }
 
   .expression {
-    font-size: 12px;
-    color: var(--text-muted);
+    color: var(--text-2);
+    font-size: var(--fs-smaller);
   }
 
   .parts {
-    font-size: 13px;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
 
   .op {
-    margin: 0 4px;
-    color: var(--text-muted);
+    margin: 0 var(--space-1);
+    color: var(--text-2);
   }
 
   .dropped {
+    color: var(--text-2);
     text-decoration: line-through;
-    color: var(--text-muted);
-  }
-
-  .placeholder {
-    color: var(--text-muted);
   }
 
   .quick {
@@ -257,66 +199,56 @@
     gap: var(--space-1);
   }
 
-  .quick button {
-    padding: var(--space-1);
-    font-variant-numeric: tabular-nums;
-  }
-
   form {
     display: flex;
     gap: var(--space-2);
   }
 
-  form input {
+  form > :global(:first-child) {
     flex: 1;
-    min-width: 0;
   }
 
   .error {
     margin: calc(-1 * var(--space-2)) 0 0;
-    font-size: 12px;
-    color: var(--danger);
-  }
-
-  .history-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .link {
-    border: none;
-    background: none;
-    padding: 0;
-    min-height: 0;
-    font-size: 12px;
-    color: var(--accent);
+    color: var(--danger-text);
+    font-size: var(--fs-smaller);
   }
 
   .history {
-    list-style: none;
-    margin: calc(-1 * var(--space-2)) 0 0;
+    margin: 0;
     padding: 0;
+    list-style: none;
   }
 
   .history button {
-    width: 100%;
     display: flex;
+    align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
+    width: 100%;
+    height: var(--row-height);
+    padding: 0 var(--space-2);
     border: none;
+    border-radius: var(--radius-m);
     background: none;
-    min-height: 26px;
-    padding: 2px var(--space-2);
     text-align: left;
+    cursor: pointer;
+  }
+
+  .history button:hover {
+    background: var(--hover);
+  }
+
+  .history button:focus-visible {
+    box-shadow: var(--focus-ring-inset);
   }
 
   .past-expression {
     min-width: 0;
     overflow: hidden;
+    color: var(--text-2);
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--text-muted);
   }
 
   .past-total {

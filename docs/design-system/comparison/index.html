@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<!--
+  index.html — comparison page: Shelf's own screens and components rebuilt in
+  Obsidian's and Notion's design tokens, light and dark, with the mix Shelf adopted.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shelf design system comparison</title>
+<meta name="claude:search" content="Design system comparison for Shelf, a desktop app for tabletop RPG PDFs. Shows the same library window, components and PDF reader styled with Obsidian's and Notion's design tokens, in light and dark. Includes a working app mock-up with switches, tables of colour, type, spacing, radius, shadow and palette tokens, sizes, motion, contrast checks and the mix that was adopted. Also a UI kit or style guide.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ui.css">
+<style>
+:root{color-scheme:light dark;--p-bg:light-dark(#fff,#121212);--p-ink:light-dark(#191817,#eeecea);--p-soft:light-dark(#5b5753,#aaa6a1);--p-line:light-dark(#dcd9d6,#33312f);--p-rust:light-dark(#8a3b1e,#e08a5b);--p-band:#8a3b1e;--p-tint:light-dark(#f6f4f3,#1c1b1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--p-bg);color:var(--p-ink);font:16px/1.55 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(16px,calc((100vw - 1240px)/2),3vw)}
+#open{background:var(--p-band);color:#fff;padding-top:clamp(22px,3vw,40px)}
+h1{margin:0 0 8px;font-size:clamp(32px,4.6vw,48px);line-height:1.05;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+#open>p{margin:0 0 20px;max-width:66ch;font-size:17px}
+.sec>h2,#why h2{margin:0 0 6px;font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.015em;font-weight:700}
+.sec>p{margin:0 0 22px;max-width:68ch;color:var(--p-soft)}
+.sec>h3{margin:34px 0 12px;font-size:19px;line-height:1.25}
+.sec>h3+p{margin:-6px 0 14px;max-width:68ch;color:var(--p-soft)}
+.sec{border-top:1px solid var(--p-line)}
+a{color:var(--p-rust)}
+code{font:13px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+#controls{display:flex;flex-wrap:wrap;gap:12px 20px;margin-bottom:16px}
+#controls fieldset{display:flex;align-items:center;margin:0;padding:0;border:0}
+#controls legend{float:left;padding:0 10px 0 0;font-size:14px;line-height:44px}
+#controls label{position:relative}
+#controls input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+#controls span{display:block;padding:0 14px;font-size:15px;line-height:42px;border:1px solid #ffffff80;margin-left:-1px}
+#controls label:first-of-type span{border-radius:8px 0 0 8px}#controls label:last-of-type span{border-radius:0 8px 8px 0}
+#controls input:checked+span{background:#fff;color:#8a3b1e;font-weight:600}
+#controls input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+#hero{border-radius:10px;box-shadow:0 24px 60px #0000004d,0 2px 8px #0003}
+#open small{display:block;margin-top:12px;font-size:14px;color:#f7e4dc}
+nav.scroll{position:sticky;top:0;z-index:9;display:flex;gap:22px;overflow-x:auto;padding:0 max(16px,calc((100vw - 1240px)/2),3vw);background:var(--p-bg);border-bottom:1px solid var(--p-line)}
+nav.scroll a{flex:none;line-height:48px;font-size:15px;color:var(--p-ink);text-decoration:none}nav.scroll a:hover{text-decoration:underline}
+#why{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 56px}
+#why p{margin:10px 0 0;font-size:17px;max-width:60ch}
+#why ul{margin:0;padding:0;list-style:none}#why li{padding:12px 0;border-top:1px solid var(--p-line)}#why li:first-child{border:0;padding-top:4px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.g2.atoms{gap:18px}
+figure{margin:0;display:flex;flex-direction:column}figcaption{margin-bottom:6px;font-size:14px;color:var(--p-soft)}
+.spec{flex:1;border-radius:8px;overflow:hidden;outline:1px solid var(--p-line)}
+.st{display:grid;grid-template-columns:68px minmax(0,1fr);gap:14px 12px;align-items:center;padding:18px}
+.st>div{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.st .field{width:200px;max-width:100%}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:20px;justify-items:start}
+#org-side .side{height:100%}
+#org-dice .spec{padding:18px;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;background:var(--bg-canvas)}
+#org-read .spec{height:430px}
+#org-insp .spec{background:var(--bg-panel)}#org-insp .insp{box-shadow:none}
+#org-table .spec{container:win/inline-size;padding:0 0 1px}#org-table .d{display:none}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 36px}.g3 h4{margin:0 0 10px;font-size:15px;padding-bottom:8px;border-bottom:1px solid var(--p-line)}.g3 small{font-size:13px;color:var(--p-soft)}
+.ty{display:grid;gap:2px;margin-bottom:14px}.ty small{line-height:1.4}
+.sp{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:10px;font-size:13px}.sp span{display:grid;justify-items:center;gap:4px}.sp i{background:var(--p-rust)}
+.rd{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:16px 10px}.rd span{display:grid;gap:2px;align-content:start}.rd i{width:44px;height:36px;border:solid var(--p-rust);border-width:3px 0 0 3px;margin-bottom:4px}.rd b{font-size:14px}.rd small{line-height:1.3}
+.dp{display:grid;gap:34px;padding:28px 28px 48px}.dp>div{display:grid;align-content:center;height:84px;padding:0 18px}.dp small{font-size:13px;color:var(--text-2)}
+.pl{display:grid;grid-template-columns:auto 1fr auto;gap:9px 12px;align-items:center;padding:18px}.pl i{width:22px;height:22px;border-radius:5px}.pl code{font-size:12px}.pl .tag{justify-self:start}
+.rule{height:1px;background:var(--line)}
+table.pg{width:100%;border-collapse:collapse;font-size:15px}
+.pg th,.pg td{padding:10px 14px 10px 0;border-bottom:1px solid var(--p-line);text-align:left;vertical-align:top}
+.pg thead th{font-size:14px;color:var(--p-soft);font-weight:600}
+.pg .grp th{padding-top:26px;font-size:17px}
+.pg small{font-size:13px;color:var(--p-soft)}.pg .mine{font-style:italic;color:var(--p-rust)}
+.tk{font-weight:600}
+.pair{display:flex;flex-wrap:wrap;gap:4px 14px}.sw{display:inline-flex;align-items:center;gap:7px}
+.sw i{width:22px;height:22px;flex:none;border-radius:5px;box-shadow:0 0 0 1px light-dark(#0003,#fff4);background:linear-gradient(var(--c),var(--c)),var(--under)}
+#sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:26px 40px}
+.sz{display:grid;grid-template-columns:76px minmax(0,1fr) 66px;gap:5px 10px;align-items:center;font-size:14px}.sz b{grid-column:1/-1;font-size:16px}.sz em{font-style:normal;font-variant-numeric:tabular-nums}
+.sz i{height:14px}.sz u{display:block;height:100%;text-decoration:none;background:var(--p-soft)}.sz .o u{background:#8a5cf5}.sz .n u{background:#2783de}.sz .s u{background:var(--p-rust)}
+.ch{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-variant-numeric:tabular-nums}.ch i{display:grid;place-items:center;width:42px;height:28px;border-radius:6px;font-style:normal;font-weight:500;box-shadow:0 0 0 1px light-dark(#0002,#fff3)}
+.ch s{width:20px;height:12px;border:3px solid;border-radius:4px}.ch .bad{color:var(--p-rust);font-weight:700}
+.fx{margin-top:7px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+#press{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:20px}#press div{padding:20px;border-radius:8px;outline:1px solid var(--p-line);display:grid;gap:10px;justify-items:start}
+#press .btn{height:44px;padding:0 20px;font-size:15px}
+.ours{transition:transform 120ms cubic-bezier(.23,1,.32,1),background 100ms ease!important}.ours:active{transform:scale(.97)}
+footer{color:var(--p-soft);font-size:15px}footer p{max-width:75ch;margin:0 0 10px}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.g3,.g2.atoms,.g2.wide,#why{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.g4{grid-template-columns:minmax(0,1fr)}table.pg{font-size:14px}.stk thead{display:none}.stk tr{display:grid;padding:12px 0;border-bottom:1px solid var(--p-line)}.stk td{border:0;padding:4px 0}.stk td::before{content:attr(data-l);display:block;font-size:13px;color:var(--p-soft)}#controls legend{width:74px}}
+@media(prefers-reduced-motion:reduce){.ours{transition:none!important}.ours:active{transform:none}}
+</style>
+</head>
+<body>
+<header class="band" id="open">
+<h1>Shelf, in Obsidian and in Notion</h1>
+<p>Shelf’s design system builds on Obsidian, borrows Notion’s tag colours and keeps Shelf’s own rust accent. That mix is Shelf, below, next to the two it came from. You can filter, sort, select books, fold collections, open the reader and roll dice.</p>
+<form id="controls" autocomplete="off">
+<fieldset><legend>System</legend><label><input type="radio" name="sys" id="o-pro" value="shelf" checked><span>Shelf</span></label><label><input type="radio" name="sys" id="o-obs" value="obsidian"><span>Obsidian</span></label><label><input type="radio" name="sys" id="o-not" value="notion"><span>Notion</span></label></fieldset>
+<fieldset><legend>Mode</legend><label><input type="radio" name="mode" id="o-light" value="light" checked><span>Light</span></label><label><input type="radio" name="mode" id="o-dark" value="dark"><span>Dark</span></label></fieldset>
+<fieldset><legend>Accent</legend><label><input type="radio" name="accent" id="o-own" value="own"><span>System’s own</span></label><label><input type="radio" name="accent" id="o-rust" value="rust" checked><span>Shelf rust</span></label></fieldset>
+<fieldset><legend>Titles</legend><label><input type="radio" name="titles" id="o-sans" value="own" checked><span>Sans</span></label><label><input type="radio" name="titles" id="o-serif" value="serif"><span>Serif</span></label></fieldset>
+<fieldset><legend>Screen</legend><label><input type="radio" name="screen" id="o-library" value="library" checked><span>Library</span></label><label><input type="radio" name="screen" id="o-reader" value="reader"><span>Reader</span></label></fieldset>
+</form>
+<div class="ds win" id="hero"></div>
+<small>Sample books are invented. Buttons that would change your library do nothing here. Icons are Lucide in both, which Obsidian uses. Notion draws its own.</small>
+</header>
+<nav class="scroll" aria-label="Sections"><a href="#why">What Shelf uses</a><a href="#organisms">Organisms</a><a href="#atoms">Atoms</a><a href="#tokens-sec">Tokens</a><a href="#size-sec">Size</a><a href="#motion">Motion</a><a href="#contrast-sec">Contrast</a><a href="#map">Fit by part</a></nav>
+<main>
+<section class="band" id="why">
+<div><h2>Why it starts from Obsidian</h2>
+<p>Obsidian is already a desktop app over a folder of local files. It ships a PDF viewer with a toolbar and outline, a dense collapsible tree, and side panels about as wide as ours. Those are Shelf’s main parts.</p>
+<p>Notion’s record view is built for a much wider space: its side panel is at least 564px wide, and ours is 290px. I found no page or zoom controls in its code to borrow for the reader.</p></div>
+<ul><li><b>Tags use Notion’s colours.</b> They pass contrast in every colour and make a long list easier to scan.</li><li><b>Selected rows work like Notion’s.</b> Obsidian selects cells, not rows.</li><li><b>The rust accent stays.</b> It passes contrast on buttons in both modes. Neither system’s own accent does.</li><li><b>Both systems’ weak spots are fixed.</b> Faint text is darker, the focus ring is visible, and buttons change on hover.</li></ul>
+</section>
+<section class="band sec" id="organisms"><h2>Organisms</h2><p>Shelf’s own parts, each in all four themes. Colours, type and control sizes are what each system ships. Layout, panel padding and panel titles are Shelf’s.</p>
+<h3>Library sidebar</h3><p>One row is current, one is hovered, one is being renamed, and two tags are on. Notion’s tree has no counts, Obsidian’s has no hover tools, and neither has the All/Any toggle. Those are Shelf’s own.</p><div class="g4" id="org-side"></div>
+<h3>Book table</h3><p>Two rows selected, one hovered, one missing. The missing state is Shelf’s own in both.</p><div class="g2 wide" id="org-table"></div>
+<h3>Inspector</h3><p>One book, then three books. Dashed chips are on only some of the selection.</p><div class="g4" id="org-insp"></div>
+<h3>PDF reader</h3><p>Obsidian’s toolbar has a pager and zoom buttons. I found neither in Notion’s code, so its version extends the top bar. The zoom percentage is ours in both.</p><div class="g2 wide" id="org-read"></div>
+<h3>Dice roller</h3><p>Neither system has one. It uses each system’s floating panel surface.</p><div class="g4" id="org-dice"></div>
+<h3>Empty shelf</h3><div class="g4" id="org-empty"></div>
+</section>
+<section class="band sec" id="atoms"><h2>Atoms</h2><p>States are held in place so you can compare them without hovering.</p>
+<h3>Buttons</h3><p>Obsidian’s default button really doesn’t change on hover on a Mac.</p><div class="g2 atoms" id="atoms-buttons"></div>
+<h3>Fields, checkboxes and toggle</h3><div class="g2 atoms" id="atoms-inputs"></div>
+<h3>Tags, counts and tooltip</h3><p>Shelf works out each tag’s colour from its name. The colours here are picked by hand to show the range.</p><div class="g2 atoms" id="atoms-tags"></div>
+<h3>Menu, notice and warning</h3><div class="g4" id="atoms-float"></div>
+</section>
+<section class="band sec" id="tokens-sec"><h2>Tokens</h2><p>Everything each system defines, next to what Shelf had before.</p>
+<h3>Type</h3><p>Both use the Mac system font throughout. Shelf’s serif titles have no match in either.</p><div class="g3" id="type"></div>
+<h3>Spacing</h3><div class="g3" id="space"></div>
+<h3>Corner radius</h3><div class="g3" id="radius"></div>
+<h3>Shadow</h3><p>Shelf had one shadow before, on the dice panel.</p><div class="g4" id="depth"></div>
+<h3>Palette</h3><p>Obsidian’s extra colours are single hues. Notion’s are pairs made for tags: text, then fill.</p><div class="g4" id="palette"></div>
+<h3>Colour</h3><p>One set of names, filled in from either system. Shelf’s final values are in <code>src/lib/styles/tokens.css</code>. The first value is light, the second dark. Rust italics mark values that aren’t taken directly from the source.</p>
+<table class="pg stk" id="tokens"><thead><tr><th>New token</th><th>Shelf before</th><th>Obsidian</th><th>Notion</th></tr></thead></table></section>
+<section class="band sec" id="size-sec"><h2>Obsidian is tighter where Shelf is longest</h2><p>In the sidebar and the table, Obsidian fits 15 to 20% more rows than Notion in the same height.</p><div id="sizes"></div></section>
+<section class="band sec" id="motion"><h2>Motion</h2><p>Obsidian barely moves and Notion fades nearly everything. Shelf stays close to Obsidian and adds feedback where a press needs it. Press each button.</p>
+<div id="press"><div class="ds" data-sys="obsidian" data-mode="light"><span class="cnt">Obsidian</span><button type="button" class="btn">Rescan</button></div><div class="ds" data-sys="notion" data-mode="light"><span class="cnt">Notion</span><button type="button" class="btn">Rescan</button></div><div class="ds" data-sys="obsidian" data-mode="light" style="--btn-hover:#dadada;--btn-active:#d0d0d0"><span class="cnt">Shelf</span><button type="button" class="btn ours">Rescan</button></div></div>
+<table class="pg stk"><thead><tr><th>What moves</th><th>Obsidian</th><th>Notion</th><th>Shelf</th></tr></thead><tbody>
+<tr><td><b>Button press</b></td><td>None</td><td>Background, 100ms</td><td>Scale to 0.97, 120ms ease-out</td></tr>
+<tr><td><b>Row hover</b></td><td>None</td><td>Sidebar rows, 150ms</td><td>None. You cross rows all day.</td></tr>
+<tr><td><b>Tree chevron</b></td><td>100ms</td><td>200ms</td><td>120ms ease-out</td></tr>
+<tr><td><b>Menus</b></td><td>None</td><td>Fade and scale from 0.96, 200ms</td><td>No in-app menus yet</td></tr>
+<tr><td><b>Dice panel</b></td><td>No equivalent</td><td>No equivalent</td><td>150ms when clicked, instant with ⌘D</td></tr>
+<tr><td><b>Notices</b></td><td>Slide in, 100ms</td><td>Scale from 0.96, 300ms</td><td>Fade and rise 8px, 200ms; leave in 150ms</td></tr>
+<tr><td><b>Reduced motion</b></td><td>Handled for one loading icon only</td><td>Drops to 1ms</td><td>Fades stay, movement goes</td></tr></tbody></table></section>
+<section class="band sec" id="contrast-sec"><h2>Neither system passes contrast as shipped</h2><p>WCAG AA ratios, worked out from the tokens on this page. Where a pair fails, the line below it is a colour that would pass. Shelf’s own colours are checked by an automated test. Shelf’s rust accent scores 7.71 on buttons in light and 6.66 in dark.</p>
+<table class="pg stk"><thead><tr><th>Pair</th><th>Obsidian, light</th><th>Notion, light</th><th>Obsidian, dark</th><th>Notion, dark</th></tr></thead><tbody id="contrast"></tbody></table></section>
+<section class="band sec" id="map"><h2>Fit by part</h2><p>What each system offers for every part of Shelf, and what Shelf uses.</p>
+<table class="pg stk"><thead><tr><th>Part of Shelf</th><th>Obsidian</th><th>Notion</th><th>Shelf uses</th></tr></thead><tbody>
+<tr><td><b>Collection tree</b></td><td>File tree with indent guides</td><td>Page tree, 8px indent</td><td><b>Obsidian.</b> Nesting is clearer.</td></tr>
+<tr><td><b>Counts</b></td><td>In the tag pane</td><td>None</td><td><b>Obsidian</b>, in muted text</td></tr>
+<tr><td><b>Hover tools</b></td><td>None, uses a context menu</td><td>Fade in on hover</td><td><b>Notion</b>, without the fade</td></tr>
+<tr><td><b>Tag filters</b></td><td>Styling only</td><td>Filter pills</td><td><b>Notion</b>, as sidebar rows</td></tr>
+<tr><td><b>All/Any toggle</b></td><td>None</td><td>None</td><td><b>Ours</b></td></tr>
+<tr><td><b>Book table</b></td><td>30px rows, no row states</td><td>36px rows, selection overlay</td><td><b>Obsidian</b> size, <b>Notion</b> selection</td></tr>
+<tr><td><b>Missing books</b></td><td>None</td><td>None</td><td><b>Ours</b>: muted title and a badge</td></tr>
+<tr><td><b>Inspector</b></td><td>Sidebar properties, 300px</td><td>Side panel, 564px or more</td><td><b>Obsidian</b></td></tr>
+<tr><td><b>Tag chips</b></td><td>One accent tint</td><td>Nine colours</td><td><b>Notion</b></td></tr>
+<tr><td><b>Primary button</b></td><td>Violet</td><td>Blue</td><td><b>Shelf rust</b></td></tr>
+<tr><td><b>Default button</b></td><td>Solid grey, no hover</td><td>Outline, with hover</td><td><b>Obsidian</b>, plus a hover</td></tr>
+<tr><td><b>Focus ring</b></td><td>Grey, too faint</td><td>Blue with a gap</td><td><b>Notion</b>, in rust</td></tr>
+<tr><td><b>Reader toolbar and outline</b></td><td>A full PDF viewer</td><td>No page or zoom controls found</td><td><b>Obsidian</b></td></tr>
+<tr><td><b>Dice roller</b></td><td>Floating graph settings</td><td>Popover surface</td><td><b>Obsidian</b></td></tr>
+<tr><td><b>Notices</b></td><td>Dark toast, no error style</td><td>Dark toast, red error toast</td><td><b>Notion</b></td></tr></tbody></table></section>
+</main>
+<footer class="band sec"><p>Obsidian values come from the stylesheet in version 1.15.1, and Notion values from its public web files, build 23.13. Both were read on 29 December 2026. Neither was checked in a running, signed-in app, and a few Notion pressed colours are calculated from its own formula.</p><p>Shelf’s layout differs from both apps, so these are Shelf’s screens in their style, not copies of theirs. Full sources are in the repo under <code>docs/research/</code>. Shelf is a personal learning project with no commercial use, and isn’t affiliated with Obsidian or Notion.</p></footer>
+<script src="app.js"></script>
+<script>for(const t of document.querySelectorAll('.stk')){const h=[...t.tHead.rows[0].cells].map(c=>c.textContent);for(const r of t.querySelectorAll('tbody tr:not(.grp)'))[...r.cells].forEach((c,i)=>{if(i)c.dataset.l=h[i]})}</script>
+</body>
+</html>

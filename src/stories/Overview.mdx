@@ -1,0 +1,13 @@
+import { Markdown, Meta } from "@storybook/addon-docs/blocks";
+import readme from "../../docs/design-system/README.md?raw";
+
+export const REPO = "https://github.com/pooch1e/ttrpg-shelf/blob/main/";
+
+export const linked = readme
+  .replaceAll("](../../", `](${REPO}`)
+  .replaceAll("](../research/", `](${REPO}docs/research/`)
+  .replaceAll("](comparison/)", "](./comparison/index.html)");
+
+<Meta title="Design system/Overview" />
+
+<Markdown>{linked}</Markdown>

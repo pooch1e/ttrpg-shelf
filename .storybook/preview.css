@@ -1,0 +1,8 @@
+/**
+ * preview.css — makes story frames on documentation pages follow the chosen
+ * theme. Storybook's own page around them stays light.
+ */
+.docs-story {
+  background: var(--bg-page);
+  color: var(--text);
+}

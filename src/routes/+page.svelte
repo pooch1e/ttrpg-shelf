@@ -481,6 +481,7 @@
   }
 
   main {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -494,6 +495,7 @@
 
   header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
     min-height: var(--bar-height);
@@ -504,7 +506,7 @@
   }
 
   h1 {
-    flex: 1;
+    flex: 1 1 160px;
     min-width: 0;
     margin: 0;
     font-family: var(--font-title);
@@ -543,12 +545,13 @@
 
   .toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
 
   .search {
-    flex: 1;
+    flex: 1 1 140px;
     max-width: 280px;
   }
 

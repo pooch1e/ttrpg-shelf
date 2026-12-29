@@ -30,6 +30,8 @@
     { title: "Layers, motion and line height", prefixes: ["layer-", "duration-", "ease-", "lh-"], kind: "text" },
   ];
 
+  // Swatches use the value itself: the build settles light-dark() variables at
+  // the root, so var() would show the current theme's colour in both halves.
   const tokens: Token[] = [...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => ({
     name,
     value: value.replace(/\s+/g, " ").trim(),
@@ -45,8 +47,8 @@
         <li>
           {#if kind === "colour"}
             <span class="pair">
-              <span class="swatch light"><i style:background={`var(--${token.name})`}></i></span>
-              <span class="swatch dark"><i style:background={`var(--${token.name})`}></i></span>
+              <span class="swatch light"><i style:background={token.value}></i></span>
+              <span class="swatch dark"><i style:background={token.value}></i></span>
             </span>
           {:else if kind === "size"}
             <span class="bar" style:width={`var(--${token.name})`}></span>
@@ -106,17 +108,18 @@
     width: 38px;
     height: 38px;
     border: 1px solid var(--line-strong);
-    background: var(--bg-page);
   }
 
   .light {
     border-radius: var(--radius-m) 0 0 var(--radius-m);
+    background: #ffffff;
     color-scheme: light;
   }
 
   .dark {
     border-left: none;
     border-radius: 0 var(--radius-m) var(--radius-m) 0;
+    background: #1c1c1c;
     color-scheme: dark;
   }
 

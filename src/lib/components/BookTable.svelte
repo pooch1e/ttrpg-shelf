@@ -151,7 +151,7 @@
   }
 
   .name {
-    min-width: 80px;
+    min-width: 60px;
     overflow: hidden;
     border-radius: 3px;
     color: inherit;
@@ -178,6 +178,13 @@
     color: var(--text-2);
     font-size: var(--fs-smaller);
     font-variant-numeric: tabular-nums;
+  }
+
+  @container (max-width: 400px) {
+    .page,
+    .title :global(.tag) {
+      display: none;
+    }
   }
 
   @media (max-width: 1000px) {

@@ -23,7 +23,7 @@ ttrpg-shelf/
 | # | Decision | Why |
 |---|----------|-----|
 | 1 | **Tauri 2**: a Rust backend with a web frontend. | Rust has no mature native PDF viewer, but pdf.js is excellent. The web frontend also makes the PWA stretch goal realistic. |
-| 2 | **SvelteKit + TypeScript** with `adapter-static` (SPA). Plain CSS with design tokens in `src/app.css`; no component kit yet. | This is the Tauri-recommended setup. The UI is small enough that a kit would be more weight than help. |
+| 2 | **SvelteKit + TypeScript** with `adapter-static` (SPA). Plain CSS, with no third-party component kit. | This is the Tauri-recommended setup. The UI is small enough that a kit would be more weight than help. |
 | 3 | **A separate `shelf-core` crate** with no Tauri dependency. | Tests compile in seconds instead of minutes. The R2 backend and the PWA server can reuse it later. |
 | 4 | **Linked library**: the app reads one or more root folders in place and never copies, moves or edits PDFs. | Your Drive stays as it is, and there's no duplicated storage. |
 | 5 | **PDFs are streamed to pdf.js** in byte ranges, never loaded whole into memory or sent over IPC whole. pdf.js uses a `PDFDataRangeTransport` that calls the `read_book_range` command, which returns raw bytes. | 300 MB files would freeze the app. pdf.js fetches only the ranges it needs. A command avoids the CORS and per-platform URL quirks of a custom URL scheme. |
@@ -37,6 +37,8 @@ ttrpg-shelf/
 | 13 | **macOS only**, run with `npm run tauri dev`. There's no CI or packaged builds yet. | Keep the MVP small. |
 | 14 | **A storage trait sits between the catalogue and the bytes.** It starts with a `LocalFolder` implementation. | Cloudflare R2 (10 GB free, no download fees) can plug in later for the PWA. |
 | 15 | **GM tools live in the frontend.** The dice roller is pure TypeScript (`src/lib/dice.ts`, tested with Vitest) using `crypto.getRandomValues` with rejection sampling; its history is kept in `localStorage`, not SQLite. | It's UI state with no need for Rust or IPC, it runs unchanged in the future PWA, and roll history isn't worth a database migration. |
+| 16 | **Shelf has its own design system**, built on Obsidian's structure with Notion's tag colours. Tokens are in `src/lib/styles/tokens.css`, components in `src/lib/ui`, and Storybook documents both. See [`design-system/`](design-system/README.md). | Every screen shares one look in light and dark, and contrast is tested. Obsidian is a dense, sidebar-led desktop app like this one, so its sizes fit with few changes. |
+| 17 | **Tag colours are worked out from the tag's name**, not stored. | Every tag is coloured from the start with no migration or colour picker. Renaming a tag can change its colour, and we accept that. |
 
 ## Roadmap
 

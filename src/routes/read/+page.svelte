@@ -96,6 +96,12 @@
     let destroyed = false;
     let loadingTask: ReturnType<typeof openDocument> | undefined;
 
+    // The outline arrives after the first fit and narrows the page's space.
+    const refit = new ResizeObserver(() => {
+      if (viewer?.currentScaleValue === "page-width") fitWidth();
+    });
+    refit.observe(container);
+
     (async () => {
       try {
         const opened = await openBook(bookId);
@@ -131,6 +137,7 @@
 
     return () => {
       destroyed = true;
+      refit.disconnect();
       flushSave();
       viewer?.setDocument(null as never);
       loadingTask?.destroy();

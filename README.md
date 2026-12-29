@@ -27,7 +27,10 @@ For the reasoning behind these choices, see [`docs/architecture.md`](docs/archit
 crates/shelf-core/   Rust library: file identity, scanning, catalogue (no Tauri)
 src-tauri/           Tauri app: commands, state, file streaming
 src/                 SvelteKit frontend
-docs/                Architecture notes
+  lib/ui/            Component library, with stories
+  lib/styles/        Design tokens for light and dark
+.storybook/          Storybook setup
+docs/                Architecture notes, design system and research
 ```
 
 ## Running
@@ -38,6 +41,8 @@ You need [Rust](https://rustup.rs), Node 20+, and the [Tauri prerequisites](http
 npm install
 npm run tauri dev          # launch the desktop app
 cargo test -p shelf-core   # fast core-library tests
+npm test                   # frontend tests, including colour contrast
+npm run storybook          # component library and design docs, on port 6006
 ```
 
 ## Using it
@@ -47,9 +52,13 @@ cargo test -p shelf-core   # fast core-library tests
 3. Select books (click, ⌘-click or shift-click) to tag them or add them to collections in the panel on the right. Each folder becomes a collection on its first scan; after that, collections are yours to rearrange.
 4. Books whose files disappear show up under **Missing**. They come back with their tags if the file returns, or you can forget them.
 5. In the reader, use the outline sidebar, the page box, and zoom (⌘+ / ⌘− / ⌘0 to fit the width). Your page is saved as you read.
-6. Press **⌘D** (or the **Dice** button) anywhere to open the dice roller. Use the quick buttons, Adv/Dis, or type notation like `2d6+3`, `4d6kh3` (keep highest 3), `2d20kl1` (keep lowest) or `d%`. Click a past roll to roll it again.
+6. Press **⌘D** (or the dice button) anywhere to open the dice roller. Use the quick buttons, Adv/Dis, or type notation like `2d6+3`, `4d6kh3` (keep highest 3), `2d20kl1` (keep lowest) or `d%`. Click a past roll to roll it again.
 
 The catalogue lives in `~/Library/Application Support/dev.pooch1e.ttrpgshelf/shelf.db`.
+
+## Design
+
+Shelf's interface builds on Obsidian's design system, with tag colours from Notion and its own accent colour. See [`docs/design-system`](docs/design-system/README.md) for the tokens, the comparison and the sources. This is a non-commercial learning project and isn't affiliated with either company.
 
 ## License
 

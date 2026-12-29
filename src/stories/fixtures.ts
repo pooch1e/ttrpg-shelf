@@ -4,8 +4,8 @@
  */
 import type { Book, Collection, Tag } from "$lib/api";
 
-const DAY = 86_400_000;
-const START = Date.UTC(2026, 10, 3);
+const DAY = 86_400;
+const START = Date.UTC(2026, 10, 3) / 1000;
 
 export const tags: Tag[] = ["adventure", "bestiary", "core rules", "horror", "one-shot"].map((name, i) => ({
   id: i + 1,

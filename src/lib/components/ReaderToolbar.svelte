@@ -61,7 +61,9 @@
   {#if outline !== undefined}
     <IconButton icon={PanelLeft} label="Outline" aria-pressed={outline} onclick={ontoggleoutline} />
   {/if}
-  <h1 title={path}>{title}</h1>
+  <div class="title">
+    {#if title}<h1 title={path}>{title}</h1>{/if}
+  </div>
 
   <form onsubmit={submit}>
     <TextField
@@ -111,11 +113,14 @@
     color: var(--text);
   }
 
-  h1 {
+  .title {
     flex: 1;
     min-width: 0;
-    margin: 0;
     padding: 0 var(--space-2);
+  }
+
+  h1 {
+    margin: 0;
     overflow: hidden;
     color: var(--text);
     font-size: var(--fs-small);

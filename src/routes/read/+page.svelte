@@ -10,7 +10,8 @@
   import type { EventBus, PDFLinkService, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
   import { errorMessage, openBook, setLastPage, type Book } from "$lib/api";
   import { loadViewer, openDocument, type OutlineNode } from "$lib/pdf";
-  import { dicePanel, toggleDicePanel } from "$lib/dice-panel.svelte";
+  import ReaderToolbar from "$lib/components/ReaderToolbar.svelte";
+  import { EmptyState, TreeRow } from "$lib/ui";
 
   const SAVE_DELAY_MS = 800;
 
@@ -25,7 +26,6 @@
   let loading = $state(true);
   let pageNumber = $state(1);
   let pageCount = $state(0);
-  let pageInput = $state("1");
   let scale = $state(1);
   let outline = $state<OutlineNode[]>([]);
   let showOutline = $state(true);
@@ -47,14 +47,8 @@
     setLastPage(book.id, pageNo).catch((err) => console.error("saving page failed", err));
   }
 
-  function goToPage(event: SubmitEvent) {
-    event.preventDefault();
-    const target = Number.parseInt(pageInput, 10);
-    if (viewer && target >= 1 && target <= pageCount) {
-      viewer.currentPageNumber = target;
-    } else {
-      pageInput = String(pageNumber);
-    }
+  function goToPage(target: number) {
+    if (viewer) viewer.currentPageNumber = target;
   }
 
   function zoomIn() {
@@ -91,7 +85,6 @@
     });
     eventBus.on("pagechanging", ({ pageNumber: current }: { pageNumber: number }) => {
       pageNumber = current;
-      pageInput = String(current);
       scheduleSave(current);
     });
     eventBus.on("scalechanging", ({ scale: next }: { scale: number }) => {
@@ -148,38 +141,24 @@
 <svelte:window onkeydown={onKeydown} />
 
 <div class="reader">
-  <header>
-    <a class="back" href="/">← Library</a>
-    {#if outline.length > 0}
-      <button onclick={() => (showOutline = !showOutline)} aria-pressed={showOutline}>Outline</button>
-    {/if}
-    <h1 title={book?.path}>{book?.title ?? ""}</h1>
-
-    <form class="pager" onsubmit={goToPage}>
-      <input
-        aria-label="Page number"
-        inputmode="numeric"
-        bind:value={pageInput}
-        onfocus={(e) => e.currentTarget.select()}
-        disabled={pageCount === 0}
-      />
-      <span>/ {pageCount || "–"}</span>
-    </form>
-
-    <div class="zoom">
-      <button onclick={zoomOut} disabled={pageCount === 0} aria-label="Zoom out">−</button>
-      <span class="scale">{Math.round(scale * 100)}%</span>
-      <button onclick={zoomIn} disabled={pageCount === 0} aria-label="Zoom in">+</button>
-      <button onclick={fitWidth} disabled={pageCount === 0}>Fit width</button>
-    </div>
-
-    <button onclick={toggleDicePanel} aria-pressed={dicePanel.open} title="Dice roller (⌘D)">Dice</button>
-  </header>
+  <ReaderToolbar
+    title={book?.title ?? ""}
+    path={book?.path}
+    page={pageNumber}
+    {pageCount}
+    {scale}
+    outline={outline.length > 0 ? showOutline : undefined}
+    ontoggleoutline={() => (showOutline = !showOutline)}
+    ongotopage={goToPage}
+    onzoomin={zoomIn}
+    onzoomout={zoomOut}
+    onfitwidth={fitWidth}
+  />
 
   <div class="body">
     {#if showOutline && outline.length > 0}
       <nav class="outline" aria-label="Outline">
-        {@render tree(outline)}
+        {@render tree(outline, 0)}
       </nav>
     {/if}
 
@@ -188,10 +167,11 @@
         <div class="pdfViewer"></div>
       </div>
       {#if error}
-        <div class="overlay error" role="alert">
-          <p>Couldn't open this book.</p>
-          <p class="detail">{error}</p>
-          <a href="/">Back to library</a>
+        <div class="overlay" role="alert">
+          <EmptyState title="Couldn't open this book">
+            {error}
+            {#snippet action()}<a href="/">Back to library</a>{/snippet}
+          </EmptyState>
         </div>
       {:else if loading}
         <div class="overlay">Opening…</div>
@@ -200,15 +180,13 @@
   </div>
 </div>
 
-{#snippet tree(nodes: OutlineNode[])}
+{#snippet tree(nodes: OutlineNode[], depth: number)}
   <ul>
     {#each nodes as node, i (i)}
       <li>
-        <button class="outline-item" onclick={() => goToOutline(node)} disabled={!node.dest}>
-          {node.title}
-        </button>
+        <TreeRow label={node.title} {depth} disabled={!node.dest} onselect={() => goToOutline(node)} />
         {#if node.items.length > 0}
-          {@render tree(node.items)}
+          {@render tree(node.items, depth + 1)}
         {/if}
       </li>
     {/each}
@@ -222,102 +200,31 @@
     height: 100vh;
   }
 
-  header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .back {
-    color: var(--text-muted);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-
-  .back:hover {
-    color: var(--text);
-  }
-
-  h1 {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    font: 600 15px var(--font-title);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .pager,
-  .zoom {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .pager input {
-    width: 56px;
-    text-align: right;
-    padding: var(--space-1) var(--space-2);
-  }
-
-  .scale {
-    min-width: 48px;
-    text-align: center;
-  }
-
   .body {
-    flex: 1;
     display: flex;
+    flex: 1;
     min-height: 0;
   }
 
   .outline {
-    width: 260px;
     flex-shrink: 0;
+    width: 250px;
+    padding: var(--space-2);
     overflow-y: auto;
-    padding: var(--space-2) 0;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
+    border-right: 1px solid var(--line);
   }
 
   .outline ul {
-    list-style: none;
     margin: 0;
     padding: 0;
-  }
-
-  .outline ul ul {
-    padding-left: var(--space-3);
-  }
-
-  .outline-item {
-    display: block;
-    width: 100%;
-    text-align: left;
-    border: none;
-    background: none;
-    border-radius: 0;
-    padding: var(--space-1) var(--space-3);
-    min-height: 0;
-    font-size: 13px;
-  }
-
-  .outline-item:disabled {
-    opacity: 1;
-    color: var(--text-muted);
+    list-style: none;
   }
 
   .stage {
     position: relative;
     flex: 1;
     min-width: 0;
-    background: var(--canvas);
+    background: var(--bg-canvas);
   }
 
   /* PDFViewer refuses to start unless its container is absolutely positioned. */
@@ -327,34 +234,21 @@
     overflow: auto;
   }
 
+  .viewer-container :global(.page .canvasWrapper) {
+    box-shadow: var(--shadow-sheet);
+  }
+
   .overlay {
     position: absolute;
     inset: 0;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
-    color: var(--text-muted);
-    background: var(--canvas);
+    background: var(--bg-canvas);
+    color: var(--text-2);
   }
 
-  .overlay p {
-    margin: 0;
-  }
-
-  .overlay.error p:first-child {
-    color: var(--danger);
-    font-weight: 500;
-  }
-
-  .detail {
-    font-size: 12px;
-    max-width: 480px;
-    text-align: center;
-  }
-
-  .overlay a {
-    color: var(--accent);
+  .overlay :global(h2) {
+    color: var(--text);
   }
 </style>

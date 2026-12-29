@@ -4,11 +4,13 @@
   forget books whose files are missing.
 -->
 <script lang="ts">
-  import type { Book, Collection, Tag } from "$lib/api";
+  import X from "@lucide/svelte/icons/x";
+  import type { Book, Collection, Tag as BookTag } from "$lib/api";
+  import { Button, Callout, IconButton, SectionHeading, Select, Tag, TextField } from "$lib/ui";
 
   interface Props {
     books: Book[];
-    tags: Tag[];
+    tags: BookTag[];
     collections: Collection[];
     paths: Map<number, string>;
     onaddtag: (name: string) => void;
@@ -75,52 +77,57 @@
     tagDraft = "";
   }
 
-  function pickCollection(event: Event) {
-    const select = event.currentTarget as HTMLSelectElement;
-    const id = Number(select.value);
-    select.value = "";
+  let picked = $state("");
+
+  function pickCollection() {
+    const id = Number(picked);
+    picked = "";
     if (id) onaddcollection(id);
   }
 
-  const partial = (count: number) => (books.length > 1 && count < books.length ? ` (${count}/${books.length})` : "");
+  const share = (count: number) => (count < books.length ? `${count}/${books.length}` : undefined);
 </script>
 
 <aside class="inspector" aria-label="Selected books">
   <header>
-    <h2>{single ? single.title : `${books.length} books selected`}</h2>
-    <button class="close" aria-label="Clear selection" onclick={onclose}>×</button>
+    <div class="title">
+      <h2>{single ? single.title : `${books.length} books selected`}</h2>
+      {#if single}<p class="path" title={single.path}>{single.path}</p>{/if}
+    </div>
+    <IconButton icon={X} size="small" label="Clear selection" onclick={onclose} />
   </header>
 
-  {#if single}
-    <p class="path" title={single.path}>{single.path}</p>
-  {/if}
-
   {#if allMissing}
-    <section class="missing">
-      <p>
-        {single ? "This file" : "These files"} can't be found. {single ? "It" : "They"} will reappear with tags and
-        collections intact if the file comes back on a rescan.
-      </p>
-      <button class="danger" onclick={onforget}>Forget {single ? "book" : `${books.length} books`}…</button>
+    <section>
+      <Callout>
+        {single ? "This file" : "These files"} can't be found. {single ? "It" : "They"} will reappear with tags and collections
+        intact if the file comes back on a rescan.
+      </Callout>
+      <Button variant="danger" onclick={onforget}>Forget {single ? "book" : `${books.length} books`}…</Button>
     </section>
   {/if}
 
   <section>
-    <h3>Tags</h3>
+    <SectionHeading>Tags</SectionHeading>
     {#if tagCounts.length > 0}
       <ul class="chips">
         {#each tagCounts as [id, { name, count }] (id)}
-          <li class="chip" class:partial={count < books.length}>
-            #{name}{partial(count)}
-            <button aria-label={`Remove tag ${name}`} onclick={() => onremovetag(id)}>×</button>
+          <li>
+            <Tag
+              {name}
+              partial={count < books.length}
+              detail={share(count)}
+              removeLabel={`Remove tag ${name}`}
+              onremove={() => onremovetag(id)}
+            />
           </li>
         {/each}
       </ul>
     {/if}
     <form onsubmit={submitTag}>
-      <input
+      <TextField
+        label="Add a tag"
         placeholder={books.length > 1 ? "Add a tag to all" : "Add a tag"}
-        aria-label="Add a tag"
         list="tag-suggestions"
         bind:value={tagDraft}
       />
@@ -133,24 +140,33 @@
   </section>
 
   <section>
-    <h3>Collections</h3>
+    <SectionHeading>Collections</SectionHeading>
     {#if collectionCounts.length > 0}
-      <ul class="chips stacked">
+      <ul class="chips">
         {#each collectionCounts as entry (entry.id)}
-          <li class="chip" class:partial={entry.count < books.length}>
-            <span class="chip-text">{entry.path}{partial(entry.count)}</span>
-            <button aria-label={`Remove from ${entry.path}`} onclick={() => onremovecollection(entry.id)}>×</button>
+          <li>
+            <Tag
+              plain
+              name={entry.path}
+              partial={entry.count < books.length}
+              detail={share(entry.count)}
+              removeLabel={`Remove from ${entry.path}`}
+              onremove={() => onremovecollection(entry.id)}
+            />
           </li>
         {/each}
       </ul>
     {/if}
     {#if addableCollections.length > 0}
-      <select aria-label="Add to collection" onchange={pickCollection}>
-        <option value="">Add to collection…</option>
-        {#each addableCollections as c (c.id)}
-          <option value={c.id}>{c.path}</option>
-        {/each}
-      </select>
+      <Select
+        label="Add to collection"
+        options={[
+          { value: "", label: "Add to collection…" },
+          ...addableCollections.map((c) => ({ value: String(c.id), label: c.path })),
+        ]}
+        bind:value={picked}
+        onchange={pickCollection}
+      />
     {:else if collections.length === 0}
       <p class="hint">Create a collection in the sidebar first.</p>
     {/if}
@@ -164,8 +180,8 @@
     gap: var(--space-4);
     padding: var(--space-4);
     overflow-y: auto;
-    background: var(--surface);
-    border-left: 1px solid var(--border);
+    border-left: 1px solid var(--line);
+    background: var(--bg-side);
   }
 
   header {
@@ -174,37 +190,24 @@
     gap: var(--space-2);
   }
 
-  h2 {
+  .title {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  h2 {
     margin: 0;
-    font: 600 16px/1.3 var(--font-title);
-    overflow-wrap: anywhere;
-  }
-
-  h3 {
-    margin: 0 0 var(--space-2);
-    font-size: 11px;
+    font-family: var(--font-title);
+    font-size: var(--fs-medium);
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
   }
 
-  .close {
-    border: none;
-    background: none;
-    padding: 0 var(--space-1);
-    min-height: 0;
-    font-size: 18px;
-    line-height: 1;
-    color: var(--text-muted);
-  }
-
-  .path {
-    margin: calc(-1 * var(--space-3)) 0 0;
-    font-size: 12px;
-    color: var(--text-muted);
-    overflow-wrap: anywhere;
+  .path,
+  .hint {
+    margin: var(--space-1) 0 0;
+    color: var(--text-2);
+    font-size: var(--fs-smaller);
   }
 
   section {
@@ -213,83 +216,17 @@
     gap: var(--space-2);
   }
 
-  section h3 {
-    margin: 0;
-  }
-
   .chips {
-    list-style: none;
-    margin: 0;
-    padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-
-  .chips.stacked {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 1px 2px 1px var(--space-2);
-    font-size: 12px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-  }
-
-  .stacked .chip {
-    border-radius: var(--radius);
-  }
-
-  .chip.partial {
-    border-style: dashed;
-    color: var(--text-muted);
-  }
-
-  .chip-text {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .chip button {
-    border: none;
-    background: none;
-    padding: 0 4px;
-    min-height: 18px;
-    color: var(--text-muted);
-    border-radius: 999px;
-  }
-
-  .chip button:hover {
-    color: var(--danger);
-  }
-
-  form input,
-  select {
-    width: 100%;
-  }
-
-  .missing p {
+    gap: 6px;
     margin: 0;
-    font-size: 13px;
-    color: var(--text-muted);
+    padding: 0;
+    list-style: none;
   }
 
-  .danger {
-    align-self: flex-start;
-    color: var(--danger);
-    border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
-  }
-
-  .hint {
-    margin: 0;
-    font-size: 12px;
-    color: var(--text-muted);
+  .chips li {
+    display: flex;
+    max-width: 100%;
   }
 </style>

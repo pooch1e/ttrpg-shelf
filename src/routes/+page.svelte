@@ -10,6 +10,9 @@
 
 <script lang="ts">
   import { onMount } from "svelte";
+  import FolderPlus from "@lucide/svelte/icons/folder-plus";
+  import RefreshCw from "@lucide/svelte/icons/refresh-cw";
+  import Search from "@lucide/svelte/icons/search";
   import { goto } from "$app/navigation";
   import { confirm, open } from "@tauri-apps/plugin-dialog";
   import {
@@ -41,10 +44,11 @@
     type TagMode,
   } from "$lib/api";
   import { buildTree, collectionPaths, type CollectionNode } from "$lib/collections";
-  import { formatDate, formatSize } from "$lib/format";
+  import BookTable from "$lib/components/BookTable.svelte";
+  import HeaderTools from "$lib/components/HeaderTools.svelte";
   import Inspector from "$lib/components/Inspector.svelte";
   import Sidebar, { type View } from "$lib/components/Sidebar.svelte";
-  import { dicePanel, toggleDicePanel } from "$lib/dice-panel.svelte";
+  import { Button, Callout, EmptyState, IconButton, Select, TextField, Toast } from "$lib/ui";
 
   const SORT_STORAGE_KEY = "shelf.sort";
   const TEXT_DEBOUNCE_MS = 150;
@@ -54,6 +58,7 @@
     lastOpened: "Last opened",
     size: "Size",
   };
+  const SORT_OPTIONS = (Object.keys(SORT_LABELS) as SortKey[]).map((value) => ({ value, label: SORT_LABELS[value] }));
 
   let roots = $state<Root[]>([]);
   let books = $state<Book[]>([]);
@@ -72,7 +77,8 @@
   let anchorIndex: number | null = null;
 
   let scanning = $state(false);
-  let report = $state<ScanReport | null>(null);
+  let unreachableRoots = $state<string[]>([]);
+  let toast = $state<string | null>(null);
   let error = $state<string | null>(null);
   let showFolders = $state(false);
 
@@ -164,11 +170,15 @@
     await refresh();
   }
 
-  async function runScan() {
+  /** Scans every folder. A scan nobody asked for stays quiet unless it found something. */
+  async function runScan({ quiet = false } = {}) {
     scanning = true;
     error = null;
     try {
-      report = await rescan();
+      const report = await rescan();
+      unreachableRoots = report.unreachableRoots;
+      const changes = describeChanges(report);
+      if (changes || !quiet) toast = changes || "Up to date";
     } catch (err) {
       error = errorMessage(err);
     } finally {
@@ -301,17 +311,17 @@
     await refresh();
     if (!scannedThisSession && roots.length > 0) {
       scannedThisSession = true;
-      await runScan();
+      await runScan({ quiet: true });
     }
   });
 
-  function reportSummary(r: ScanReport): string {
+  function describeChanges(r: ScanReport): string {
     const parts = [];
     if (r.added) parts.push(`${r.added} added`);
     if (r.updated) parts.push(`${r.updated} updated`);
     if (r.missing) parts.push(`${r.missing} missing`);
     if (r.failed) parts.push(`${r.failed} unreadable`);
-    return parts.length ? parts.join(" · ") : "Up to date";
+    return parts.join(" · ");
   }
 </script>
 
@@ -341,16 +351,21 @@
   <main>
     <header>
       <h1>{roots.length > 0 ? heading : "Shelf"}</h1>
-      <div class="actions">
-        <button onclick={toggleDicePanel} aria-pressed={dicePanel.open} title="Dice roller (⌘D)">Dice</button>
-        {#if roots.length > 0}
-          <button onclick={() => (showFolders = !showFolders)} aria-expanded={showFolders}>
-            {roots.length} folder{roots.length === 1 ? "" : "s"}
-          </button>
-          <button onclick={runScan} disabled={scanning}>{scanning ? "Scanning…" : "Rescan"}</button>
-        {/if}
-        <button class="primary" onclick={addFolders} disabled={scanning}>Add folder</button>
-      </div>
+      {#if roots.length > 0}
+        <Button variant="ghost" onclick={() => (showFolders = !showFolders)} aria-expanded={showFolders}>
+          {roots.length} folder{roots.length === 1 ? "" : "s"}
+        </Button>
+        <IconButton
+          icon={RefreshCw}
+          label={scanning ? "Scanning…" : "Rescan"}
+          onclick={() => runScan()}
+          disabled={scanning}
+        />
+      {/if}
+      <HeaderTools />
+      {#if roots.length > 0}
+        <Button variant="primary" icon={FolderPlus} onclick={addFolders} disabled={scanning}>Add folder</Button>
+      {/if}
     </header>
 
     {#if showFolders && roots.length > 0}
@@ -358,129 +373,74 @@
         {#each roots as root (root.id)}
           <li>
             <span class="path" title={root.path}>{root.path}</span>
-            <button onclick={() => forget(root)} disabled={scanning}>Remove</button>
+            <Button
+              variant="ghost"
+              aria-label={`Remove ${root.path}`}
+              onclick={() => forget(root)}
+              disabled={scanning}>Remove</Button
+            >
           </li>
         {/each}
       </ul>
     {/if}
 
     {#if error}
-      <p class="notice error" role="alert">{error}</p>
+      <Callout alert>{error}</Callout>
     {/if}
-    {#if report && !scanning}
-      <p class="notice">
-        {reportSummary(report)}
-        {#if report.unreachableRoots.length > 0}
-          <span class="warn">
-            · Couldn't reach {report.unreachableRoots.join(", ")}; its books were left as they were.
-          </span>
-        {/if}
-      </p>
+    {#if unreachableRoots.length > 0 && !scanning}
+      <Callout>Couldn't reach {unreachableRoots.join(", ")}. Its books were left as they were.</Callout>
     {/if}
 
     {#if roots.length === 0}
-      <div class="empty">
-        <h2>Your shelf is empty</h2>
-        <p>Add a folder of PDFs to get started. Files stay where they are and are never changed.</p>
-        <button class="primary" onclick={addFolders}>Add folder</button>
-      </div>
+      <EmptyState title="Your shelf is empty">
+        Add a folder of PDFs to get started. Files stay where they are and are never changed.
+        {#snippet action()}
+          <Button variant="primary" icon={FolderPlus} onclick={addFolders}>Add folder</Button>
+        {/snippet}
+      </EmptyState>
     {:else}
       <div class="toolbar">
-        <input
-          type="search"
-          placeholder="Filter by title"
-          aria-label="Filter by title"
-          bind:value={text}
-          oninput={onTextInput}
-        />
-        <label>
-          Sort
-          <select bind:value={sort} onchange={changeSort}>
-            {#each Object.entries(SORT_LABELS) as [key, label] (key)}
-              <option value={key}>{label}</option>
-            {/each}
-          </select>
-        </label>
+        <div class="search">
+          <TextField
+            type="search"
+            shape="search"
+            icon={Search}
+            label="Filter by title"
+            placeholder="Filter by title"
+            bind:value={text}
+            oninput={onTextInput}
+          />
+        </div>
+        <Select quiet label="Sort by" options={SORT_OPTIONS} bind:value={sort} onchange={changeSort} />
         {#if filtering}
-          <button class="link" onclick={clearFilters}>Clear filters</button>
+          <Button variant="ghost" onclick={clearFilters}>Clear filters</Button>
         {/if}
-        <span class="count">{books.length} book{books.length === 1 ? "" : "s"}</span>
+        <span class="count">
+          {scanning ? "Scanning…" : `${books.length} book${books.length === 1 ? "" : "s"}`}
+        </span>
       </div>
 
       {#if books.length === 0}
-        <div class="empty">
-          <p>
-            {#if scanning}
-              Scanning your folders…
-            {:else if filtering}
-              No books match these filters.
-            {:else if view.kind === "collection"}
-              This collection is empty. Select books and add them from the panel on the right.
-            {:else}
-              No PDFs found in your folders yet.
-            {/if}
-          </p>
-        </div>
+        <EmptyState>
+          {#if scanning}
+            Scanning your folders…
+          {:else if filtering}
+            No books match these filters.
+          {:else if view.kind === "collection"}
+            This collection is empty. Select books and add them from the panel on the right.
+          {:else}
+            No PDFs found in your folders yet.
+          {/if}
+        </EmptyState>
       {:else}
-        <table>
-          <thead>
-            <tr>
-              <th class="check">
-                <input
-                  type="checkbox"
-                  aria-label="Select all"
-                  checked={selected.size > 0 && selected.size === books.length}
-                  indeterminate={selected.size > 0 && selected.size < books.length}
-                  onchange={toggleAll}
-                />
-              </th>
-              <th>Title</th>
-              <th class="num">Size</th>
-              <th>Added</th>
-              <th>Last opened</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each books as book, index (book.id)}
-              <tr
-                class:selected={selected.has(book.id)}
-                class:missing={book.missing}
-                onclick={(e) => selectRow(e, index)}
-                ondblclick={() => openReader(book)}
-              >
-                <td class="check">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${book.title}`}
-                    checked={selected.has(book.id)}
-                    onclick={(e) => e.stopPropagation()}
-                    onchange={() => toggleSelected(book.id, index)}
-                  />
-                </td>
-                <td class="title">
-                  {#if book.missing}
-                    <span title={book.path}>{book.title}</span>
-                  {:else}
-                    <a
-                      href={`/read?id=${encodeURIComponent(book.id)}`}
-                      title={book.path}
-                      onclick={(e) => e.stopPropagation()}
-                    >
-                      {book.title}
-                    </a>
-                  {/if}
-                  {#if book.lastPage}<span class="progress">p. {book.lastPage}</span>{/if}
-                  {#each book.tags as tag (tag.id)}
-                    <span class="tag">#{tag.name}</span>
-                  {/each}
-                </td>
-                <td class="num">{formatSize(book.size)}</td>
-                <td>{formatDate(book.addedAt)}</td>
-                <td>{formatDate(book.lastOpenedAt)}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
+        <BookTable
+          {books}
+          {selected}
+          onrowclick={selectRow}
+          ontoggle={(index) => toggleSelected(books[index].id, index)}
+          ontoggleall={toggleAll}
+          onopen={openReader}
+        />
       {/if}
     {/if}
   </main>
@@ -501,6 +461,10 @@
   {/if}
 </div>
 
+{#if toast}
+  <Toast message={toast} onhide={() => (toast = null)} />
+{/if}
+
 <style>
   .library {
     display: grid;
@@ -517,203 +481,82 @@
   }
 
   main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
     overflow-y: auto;
-    padding: var(--space-5);
+  }
+
+  main > :global(*) {
+    flex: none;
   }
 
   header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    margin-bottom: var(--space-4);
+    gap: var(--space-1);
+    min-height: var(--bar-height);
+  }
+
+  header > :global(.primary) {
+    margin-left: var(--space-2);
   }
 
   h1 {
+    flex: 1;
     min-width: 0;
     margin: 0;
-    font: 600 24px/1.15 var(--font-title);
+    font-family: var(--font-title);
+    font-size: var(--fs-title);
+    font-weight: 700;
+    line-height: var(--lh-title);
+    letter-spacing: -0.015em;
     overflow-wrap: anywhere;
   }
 
-  .actions {
-    display: flex;
-    flex-shrink: 0;
-    gap: var(--space-2);
-  }
-
   .folders {
+    margin: 0;
+    padding: var(--space-1);
+    border-radius: var(--radius-m);
+    background: var(--bg-side);
     list-style: none;
-    margin: 0 0 var(--space-4);
-    padding: var(--space-2);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
   }
 
   .folders li {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-1) var(--space-2);
+    padding-left: var(--space-2);
   }
 
   .path {
     flex: 1;
     min-width: 0;
     overflow: hidden;
+    color: var(--text-2);
+    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--text-muted);
     direction: rtl;
-    text-align: left;
-  }
-
-  .notice {
-    margin: 0 0 var(--space-3);
-    color: var(--text-muted);
-    font-size: 13px;
-  }
-
-  .notice.error,
-  .warn {
-    color: var(--danger);
   }
 
   .toolbar {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    margin-bottom: var(--space-3);
-  }
-
-  .toolbar input {
-    flex: 1;
-    max-width: 320px;
-  }
-
-  .toolbar label {
-    display: flex;
-    align-items: center;
     gap: var(--space-2);
-    color: var(--text-muted);
   }
 
-  .link {
-    border: none;
-    background: none;
-    color: var(--accent);
-    padding: 0;
-  }
-
-  .link:hover:not(:disabled) {
-    background: none;
-    text-decoration: underline;
+  .search {
+    flex: 1;
+    max-width: 280px;
   }
 
   .count {
     margin-left: auto;
-    color: var(--text-muted);
+    color: var(--text-2);
+    font-size: var(--fs-smaller);
     font-variant-numeric: tabular-nums;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-
-  th {
-    text-align: left;
-    font-weight: 500;
-    color: var(--text-muted);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    background: var(--surface-2);
-  }
-
-  th,
-  td {
-    padding: var(--space-2) var(--space-3);
-    border-bottom: 1px solid var(--border);
     white-space: nowrap;
-  }
-
-  .check {
-    width: 1px;
-    padding-right: 0;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-
-  tbody tr {
-    cursor: default;
-    user-select: none;
-  }
-
-  tbody tr:hover {
-    background: var(--surface-2);
-  }
-
-  tbody tr.selected {
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-  }
-
-  tr.missing td {
-    color: var(--text-muted);
-  }
-
-  td.title {
-    white-space: normal;
-    width: 100%;
-  }
-
-  td a {
-    color: inherit;
-    text-decoration: none;
-    font-weight: 500;
-    cursor: pointer;
-  }
-
-  td a:hover {
-    text-decoration: underline;
-  }
-
-  .progress,
-  .tag {
-    margin-left: var(--space-2);
-    color: var(--text-muted);
-    font-size: 12px;
-  }
-
-  .tag {
-    color: var(--accent);
-  }
-
-  .num {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .empty {
-    text-align: center;
-    padding: 64px var(--space-4);
-    color: var(--text-muted);
-  }
-
-  .empty h2 {
-    font: 600 20px var(--font-title);
-    color: var(--text);
-    margin: 0 0 var(--space-2);
-  }
-
-  .empty p {
-    margin: 0 0 var(--space-4);
   }
 </style>

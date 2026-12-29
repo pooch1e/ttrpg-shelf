@@ -7,8 +7,12 @@
   import "../app.css";
   import DiceRoller from "$lib/components/DiceRoller.svelte";
   import { toggleDicePanel } from "$lib/dice-panel.svelte";
+  import { syncWindowTheme } from "$lib/theme.svelte";
+  import { onMount } from "svelte";
 
   let { children } = $props();
+
+  onMount(syncWindowTheme);
 
   function onKeydown(event: KeyboardEvent) {
     // ⌘ only: on macOS, Ctrl+D is "delete forward" in text fields.

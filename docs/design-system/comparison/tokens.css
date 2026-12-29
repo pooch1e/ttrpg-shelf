@@ -1,0 +1,379 @@
+/**
+ * tokens.css — one semantic token contract with four value sets: Obsidian
+ * 1.15.1 and Notion 23.13, each in light and dark. Values are as shipped;
+ * "ours" marks a value the source system does not define. The override
+ * blocks at the end hold the mix Shelf adopted, then swap in Shelf's
+ * current rust accent and serif titles.
+ */
+
+[data-sys="obsidian"] {
+  --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Inter, sans-serif;
+  --font-title: var(--font-ui);
+  --fs-ui: 13px;
+  --fs-small: 12px;
+  --fs-table: 13.125px;
+  --fs-title: 25.9px;
+  --fw-title: 700;
+  --fw-control: 400;
+  --lh-ui: 1.3;
+  --fs-head: 13px;
+  --fw-head: 500;
+  --control-h: 30px;
+  --control-px: 12px;
+  --field-px: 8px;
+  --row-h: 25px;
+  --row-gap: 2px;
+  --indent: 17px;
+  --table-row-h: 30px;
+  --bar-h: 40px;
+  --icon-btn-w: 28px;
+  --icon-btn-h: 24px;
+  --r-control: 8px;
+  --r-row: 8px;
+  --r-tag: 99px;
+  --r-search: 99px;
+  --r-pop: 8px;
+  --r-check: 4px;
+  --icon: 16px;
+  --menu-row-h: 25px;
+  --select-h: 24px;
+  --fs-select: 12px;
+  --fs-tag: 13px;
+  --pg-w: 57px;
+  --callout-pad: 12px 12px 12px 24px;
+  --t-btn: 0ms;
+  --t-row: 0ms;
+  --t-chev: 100ms;
+  --t-pop: 0ms;
+}
+[data-sys="notion"] {
+  --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-title: var(--font-ui);
+  --fs-ui: 14px;
+  --fs-small: 12px;
+  --fs-table: 14px;
+  --fs-title: 32px;
+  --fw-title: 700;
+  --fw-control: 500;
+  --lh-ui: 1.43;
+  --fs-head: 12px;
+  --fw-head: 500;
+  --control-h: 28px;
+  --control-px: 8px;
+  --field-px: 10px;
+  --row-h: 30px;
+  --row-gap: 1px;
+  --indent: 8px;
+  --table-row-h: 36px;
+  --bar-h: 44px;
+  --icon-btn-w: 28px;
+  --icon-btn-h: 28px;
+  --r-control: 6px;
+  --r-row: 6px;
+  --r-tag: 4px;
+  --r-search: 6px;
+  --r-pop: 10px;
+  --r-check: 3px;
+  --icon: 20px;
+  --menu-row-h: 28px;
+  --select-h: 28px;
+  --fs-select: 14px;
+  --fs-tag: 14px;
+  --pg-w: 52px;
+  --callout-pad: 12px;
+  --t-btn: 100ms;
+  --t-row: 150ms;
+  --t-chev: 200ms;
+  --t-pop: 200ms;
+}
+
+[data-sys="obsidian"][data-mode="light"] {
+  color-scheme: light;
+  --bg-page: #ffffff;
+  --bg-side: #f6f6f6;
+  --bg-panel: #f6f6f6;
+  --bg-pop: #f6f6f6;
+  --bg-inset: #fafafa;
+  --bg-field: #ffffff;
+  --bg-canvas: #ffffff;
+  --btn-bg: #e4e4e4;
+  --btn-hover: #e4e4e4;
+  --btn-active: #e4e4e4;
+  --btn-line: #00000000;
+  --hover: rgba(0,0,0,0.067);
+  --pressed: rgba(0,0,0,0.067);
+  --nav-selected: rgba(0,0,0,0.067);
+  --row-hover: rgba(0,0,0,0.067);
+  --row-selected: rgba(138,92,245,0.15);
+  --line: #e4e4e4;
+  --line-strong: #dadada;
+  --line-field: #e4e4e4;
+  --line-check: #ababab;
+  --text: #222222;
+  --text-2: #5c5c5c;
+  --text-3: #ababab;
+  --text-nav: #5c5c5c;
+  --text-head: #222222;
+  --accent: #9873f7;
+  --accent-hover: #a68af9;
+  --accent-active: #a68af9;
+  --on-accent: #ffffff;
+  --on-check: #ffffff;
+  --accent-text: #8a5cf5;
+  --accent-soft: rgba(152,115,247,0.1);
+  --danger-bg: rgba(233,49,71,0.1);
+  --danger-hover: rgba(233,49,71,0.1);
+  --danger-active: rgba(233,49,71,0.1);
+  --danger-fg: #e93147;
+  --danger-text: #e93147;
+  --danger-soft: rgba(233,49,71,0.1);
+  --tag-bg: rgba(152,115,247,0.1);
+  --tag-fg: #8a5cf5;
+  --ring: 0 0 0 3px #bdbdbd;
+  --ring-field: 0 0 0 2px #bdbdbd;
+  --tip-bg: rgba(0,0,0,0.9);
+  --tip-fg: #fafafa;
+  --shadow-pop: 0px 1px 2px rgba(0,0,0,0.028), 0px 3.4px 6.7px rgba(0,0,0,0.042), 0px 15px 30px rgba(0,0,0,0.07), 0 0 0 1px #dadada;
+  --shadow-panel: none;
+  --shadow-sheet: 0 0 0 1px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.1);
+}
+[data-sys="obsidian"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg-page: #1c1c1c;
+  --bg-side: #282828;
+  --bg-panel: #282828;
+  --bg-pop: #282828;
+  --bg-inset: #232323;
+  --bg-field: #2e2e2e;
+  --bg-canvas: #1c1c1c;
+  --btn-bg: #333333;
+  --btn-hover: #333333;
+  --btn-active: #333333;
+  --btn-line: #00000000;
+  --hover: rgba(255,255,255,0.067);
+  --pressed: rgba(255,255,255,0.067);
+  --nav-selected: rgba(255,255,255,0.067);
+  --row-hover: rgba(255,255,255,0.067);
+  --row-selected: rgba(138,92,245,0.15);
+  --line: #333333;
+  --line-strong: #3f3f3f;
+  --line-field: #333333;
+  --line-check: #666666;
+  --text: #dadada;
+  --text-2: #b3b3b3;
+  --text-3: #666666;
+  --text-nav: #b3b3b3;
+  --text-head: #dadada;
+  --accent: #8a5cf5;
+  --accent-hover: #a68af9;
+  --accent-active: #a68af9;
+  --on-accent: #ffffff;
+  --on-check: #1c1c1c;
+  --accent-text: #a68af9;
+  --accent-soft: rgba(138,92,245,0.1);
+  --danger-bg: rgba(251,70,76,0.1);
+  --danger-hover: rgba(251,70,76,0.1);
+  --danger-active: rgba(251,70,76,0.1);
+  --danger-fg: #fb464c;
+  --danger-text: #fb464c;
+  --danger-soft: rgba(251,70,76,0.1);
+  --tag-bg: rgba(138,92,245,0.1);
+  --tag-fg: #a68af9;
+  --ring: 0 0 0 3px #555555;
+  --ring-field: 0 0 0 2px #555555;
+  --tip-bg: rgba(0,0,0,0.9);
+  --tip-fg: #fafafa;
+  --shadow-pop: 0px 1px 2px rgba(0,0,0,0.121), 0px 3.4px 6.7px rgba(0,0,0,0.179), 0px 15px 30px rgba(0,0,0,0.3), 0 0 0 1px #3f3f3f;
+  --shadow-panel: none;
+  --shadow-sheet: 0 0 0 1px #333333;
+}
+[data-sys="notion"][data-mode="light"] {
+  color-scheme: light;
+  --bg-page: #ffffff;
+  --bg-side: #f9f8f7;
+  --bg-panel: #ffffff;
+  --bg-pop: #ffffff;
+  --bg-inset: #42230308;
+  --bg-field: #42230308;
+  --bg-canvas: #f0efed;
+  --btn-bg: #00000000;
+  --btn-hover: #211b170d;
+  --btn-active: #211b1714;
+  --btn-line: #1c13011c;
+  --hover: #211b170d;
+  --pressed: #211b171a;
+  --nav-selected: #211b170d;
+  --row-hover: #37352f06;
+  --row-selected: #2383e224;
+  --line: #f0efed;
+  --line-strong: #e6e5e3;
+  --line-field: #1c13011c;
+  --line-check: #1b150030;
+  --text: #2c2c2b;
+  --text-2: #7d7a75;
+  --text-3: #a19e99;
+  --text-nav: #5f5e59;
+  --text-head: #a19e99;
+  --accent: #2783de;
+  --accent-hover: #0077d4;
+  --accent-active: #006bc7;
+  --on-accent: #ffffff;
+  --on-check: #ffffff;
+  --accent-text: #2783de;
+  --accent-soft: #007cd718;
+  --danger-bg: #e56458;
+  --danger-hover: #e8786e;
+  --danger-active: #ec8d84;
+  --danger-fg: #ffffff;
+  --danger-text: #cf5148;
+  --danger-soft: #fce9e7;
+  --tag-bg: #2a1c0012;
+  --tag-fg: #2c2c2b;
+  --tag-blue-bg: #0076d934; --tag-blue-fg: #264a72;
+  --tag-red-bg: #ce18002a; --tag-red-fg: #6d3531;
+  --tag-green-bg: #00602628; --tag-green-fg: #2a533c;
+  --tag-yellow-bg: #d19c0048; --tag-yellow-fg: #655121;
+  --tag-purple-bg: #5c00a324; --tag-purple-fg: #553b69;
+  --ring: 0px 0px 0px 2px #f8f8f7, 0px 0px 0px 4px #2383e2, 0px 0px 0px 6px #ffffff40;
+  --ring-field: 0px 0px 0px 1px #2383e2 inset, 0px 0px 0px 1px #2383e2;
+  --tip-bg: #2c2c2b;
+  --tip-fg: #f0efed;
+  --shadow-pop: 0px 8px 12px 0px #19191907, 0px 2px 6px 0px #19191907, 0px 0px 0px 1px #2a1c0012;
+  --shadow-panel: 0px 8px 12px 0px #19191907, 0px 2px 6px 0px #19191907, 0px 0px 0px 1px #2a1c0012;
+  --shadow-sheet: 0px 2px 4px 0px #0000000a, 0px 0px 0px 1px #2a1c0012;
+}
+[data-sys="notion"][data-mode="dark"] {
+  color-scheme: dark;
+  --bg-page: #191919;
+  --bg-side: #202020;
+  --bg-panel: #202020;
+  --bg-pop: #252525;
+  --bg-inset: #fcfcfc08;
+  --bg-field: #fcfcfc08;
+  --bg-canvas: #191919;
+  --btn-bg: #00000000;
+  --btn-hover: #ffffff0e;
+  --btn-active: #ffffff15;
+  --btn-line: #ffffeb1a;
+  --hover: #ffffff0e;
+  --pressed: #ffffff1c;
+  --nav-selected: #ffffff0e;
+  --row-hover: #ffffff0e;
+  --row-selected: #2383e224;
+  --line: #2c2c2b;
+  --line-strong: #383836;
+  --line-field: #ffffeb1a;
+  --line-check: #fffceb4e;
+  --text: #f0efed;
+  --text-2: #ada9a3;
+  --text-3: #7d7a75;
+  --text-nav: #bcbab6;
+  --text-head: #7d7a75;
+  --accent: #2783de;
+  --accent-hover: #0077d4;
+  --accent-active: #006bc7;
+  --on-accent: #ffffff;
+  --on-check: #ffffff;
+  --accent-text: #2783de;
+  --accent-soft: #439bff3d;
+  --danger-bg: #e56458;
+  --danger-hover: #e8786e;
+  --danger-active: #ec8d84;
+  --danger-fg: #ffffff;
+  --danger-text: #cf5148;
+  --danger-soft: #502c29;
+  --tag-bg: #fffff315;
+  --tag-fg: #f0efed;
+  --tag-blue-bg: #51a6ff7e; --tag-blue-fg: #e5f2fc;
+  --tag-red-bg: #ff746986; --tag-red-fg: #fce9e7;
+  --tag-green-bg: #71ffaf56; --tag-green-fg: #e8f1ec;
+  --tag-yellow-bg: #ffbc3575; --tag-yellow-fg: #f9f3dc;
+  --tag-purple-bg: #d093ff6d; --tag-purple-fg: #f3ebf9;
+  --ring: 0px 0px 0px 2px #191919, 0px 0px 0px 4px #2383e2, 0px 0px 0px 6px #191919;
+  --ring-field: 0px 0px 0px 1px #2383e2 inset, 0px 0px 0px 1px #2383e2;
+  --tip-bg: #2c2c2b;
+  --tip-fg: #f0efed;
+  --shadow-pop: 0px 0px 0px 1px #383836, 0px 14px 28px -6px #19191933, 0px 2px 4px -1px #1919191e;
+  --shadow-panel: 0px 0px 0px 1px #383836, 0px 4px 12px -2px #19191914;
+  --shadow-sheet: 0px 0px 0px 1px #383836, 0px 2px 4px 0px #19191914;
+}
+
+[data-sys][data-mix="shelf"][data-mode] {
+  --r-tag: 4px;
+  --t-btn: 100ms;
+  --t-chev: 120ms;
+  --ring: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--accent-text);
+  --ring-field: 0 0 0 1px var(--accent-text) inset, 0 0 0 1px var(--accent-text);
+}
+[data-sys][data-mix="shelf"][data-mode="light"] {
+  --accent: #7c49f3;
+  --accent-hover: #753ff3;
+  --accent-active: #6e36f2;
+  --accent-text: #6e36f2;
+  --btn-hover: #dadada;
+  --btn-active: #d0d0d0;
+  --text-3: #6d6d6d;
+  --danger-fg: #b81c2e;
+  --danger-hover: #e931472b;
+  --danger-active: #e931472b;
+  --line-check: #8a8a8a;
+  --danger-text: #b81c2e;
+  --tag-bg: #2a1c0012; --tag-fg: #2c2c2b;
+  --tag-blue-bg: #0076d934; --tag-blue-fg: #264a72;
+  --tag-red-bg: #ce18002a; --tag-red-fg: #6d3531;
+  --tag-green-bg: #00602628; --tag-green-fg: #2a533c;
+  --tag-yellow-bg: #d19c0048; --tag-yellow-fg: #655121;
+  --tag-purple-bg: #5c00a324; --tag-purple-fg: #553b69;
+}
+[data-sys][data-mix="shelf"][data-mode="dark"] {
+  --accent: #7c49f3;
+  --accent-hover: #753ff3;
+  --accent-active: #6e36f2;
+  --on-check: #ffffff;
+  --btn-hover: #3f3f3f;
+  --btn-active: #4a4a4a;
+  --text-3: #999999;
+  --danger-fg: #ff7a7e;
+  --danger-hover: #fb464c2b;
+  --danger-active: #fb464c2b;
+  --line-check: #808080;
+  --danger-text: #ff7a7e;
+  --tag-bg: #fffff315; --tag-fg: #f0efed;
+  --tag-blue-bg: #51a6ff7e; --tag-blue-fg: #e5f2fc;
+  --tag-red-bg: #ff746986; --tag-red-fg: #fce9e7;
+  --tag-green-bg: #71ffaf56; --tag-green-fg: #e8f1ec;
+  --tag-yellow-bg: #ffbc3560; --tag-yellow-fg: #f9f3dc;
+  --tag-purple-bg: #d093ff6d; --tag-purple-fg: #f3ebf9;
+}
+
+[data-sys][data-accent="rust"][data-mode="light"] {
+  --accent: #8a3b1e;
+  --accent-hover: #9c4523;
+  --accent-active: #773218;
+  --on-accent: #ffffff;
+  --on-check: #ffffff;
+  --accent-text: #8a3b1e;
+  --accent-soft: #8a3b1e1a;
+  --row-selected: #8a3b1e1f;
+}
+[data-sys][data-accent="rust"][data-mode="dark"] {
+  --accent: #e08a5b;
+  --accent-hover: #e89b70;
+  --accent-active: #cf7a4b;
+  --on-accent: #1a1917;
+  --on-check: #1a1917;
+  --accent-text: #e08a5b;
+  --accent-soft: #e08a5b1f;
+  --row-selected: #e08a5b26;
+}
+[data-sys="obsidian"][data-accent="rust"] {
+  --tag-bg: var(--accent-soft);
+  --tag-fg: var(--accent-text);
+}
+[data-sys="notion"][data-accent="rust"] {
+  --ring: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--accent-text);
+  --ring-field: 0 0 0 1px var(--accent-text) inset, 0 0 0 1px var(--accent-text);
+}
+[data-sys][data-titles="serif"] {
+  --font-title: "Iowan Old Style", Palatino, Georgia, serif;
+}

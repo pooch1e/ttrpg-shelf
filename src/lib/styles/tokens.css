@@ -1,0 +1,124 @@
+/**
+ * tokens.css — Shelf's design tokens. Structure and neutrals come from
+ * Obsidian 1.15.1, tag colours from Notion 23.13, and the rust accent is
+ * Shelf's own. Sources and changes are listed in docs/design-system/README.md.
+ *
+ * Colours are light-dark() pairs, so both themes live side by side and follow
+ * `color-scheme`: the system setting by default, or data-theme on the root.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --bg-page: light-dark(#ffffff, #1c1c1c);
+  --bg-side: light-dark(#f6f6f6, #282828);
+  --bg-pop: light-dark(#f6f6f6, #282828);
+  --bg-field: light-dark(#ffffff, #2e2e2e);
+  --bg-canvas: light-dark(#ffffff, #1c1c1c);
+
+  --hover: light-dark(rgb(0 0 0 / 0.067), rgb(255 255 255 / 0.067));
+  --row-selected: light-dark(#8a3b1e1f, #e08a5b26);
+
+  --btn-bg: light-dark(#e4e4e4, #333333);
+  --btn-hover: light-dark(#dadada, #3f3f3f);
+  --btn-active: light-dark(#d0d0d0, #4a4a4a);
+
+  --text: light-dark(#222222, #dadada);
+  --text-2: light-dark(#5c5c5c, #b3b3b3);
+  --text-3: light-dark(#6d6d6d, #999999);
+
+  --line: light-dark(#e4e4e4, #333333);
+  --line-strong: light-dark(#dadada, #3f3f3f);
+  --line-check: light-dark(#8a8a8a, #808080);
+
+  --accent: light-dark(#8a3b1e, #e08a5b);
+  --accent-hover: light-dark(#9c4523, #e89b70);
+  --accent-active: light-dark(#773218, #cf7a4b);
+  --on-accent: light-dark(#ffffff, #1a1917);
+  --accent-text: light-dark(#8a3b1e, #e08a5b);
+  --accent-soft: light-dark(#8a3b1e1a, #e08a5b1f);
+
+  --danger-text: light-dark(#b81c2e, #ff7a7e);
+  --danger-soft: light-dark(#e931471a, #fb464c1a);
+  --danger-soft-hover: light-dark(#e931472b, #fb464c2b);
+
+  --toast-bg: #202020;
+  --toast-line: #383836;
+  --toast-text: #f0efed;
+
+  --tag-gray-bg: light-dark(#1c13011c, #fffceb40);
+  --tag-gray-text: light-dark(#494846, #f0efed);
+  --tag-brown-bg: light-dark(#7f330028, #ffb8845d);
+  --tag-brown-text: light-dark(#584437, #f5ede9);
+  --tag-orange-bg: light-dark(#c4580034, #ff8f477b);
+  --tag-orange-text: light-dark(#6a4222, #fbebde);
+  --tag-yellow-bg: light-dark(#d19c0048, #ffbc3560);
+  --tag-yellow-text: light-dark(#655121, #f9f3dc);
+  --tag-green-bg: light-dark(#00602628, #71ffaf56);
+  --tag-green-text: light-dark(#2a533c, #e8f1ec);
+  --tag-blue-bg: light-dark(#0076d934, #51a6ff7e);
+  --tag-blue-text: light-dark(#264a72, #e5f2fc);
+  --tag-purple-bg: light-dark(#5c00a324, #d093ff6d);
+  --tag-purple-text: light-dark(#553b69, #f3ebf9);
+  --tag-pink-bg: light-dark(#b7004e27, #ff85c06d);
+  --tag-pink-text: light-dark(#68354e, #fae9f1);
+  --tag-red-bg: light-dark(#ce18002a, #ff746986);
+  --tag-red-text: light-dark(#6d3531, #fce9e7);
+
+  --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Inter, sans-serif;
+  --font-title: var(--font-ui);
+  --fs-smaller: 12px;
+  --fs-small: 13px;
+  --fs-medium: 15px;
+  --fs-heading: 22px;
+  --fs-title: 26px;
+  --fs-display: 40px;
+  --lh-tight: 1.3;
+  --lh-title: 1.2;
+
+  --space-0: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --control-height: 30px;
+  --icon-button-width: 28px;
+  --icon-button-height: 24px;
+  --row-height: 25px;
+  --row-indent: 17px;
+  --table-row-height: 30px;
+  --bar-height: 40px;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-full: 100px;
+
+  --focus-ring: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--accent-text);
+  --focus-ring-inset: inset 0 0 0 1px var(--accent-text), 0 0 0 1px var(--accent-text);
+  --shadow-pop:
+    0 0 0 1px var(--line-strong), 0 1px 2px light-dark(rgb(0 0 0 / 0.028), rgb(0 0 0 / 0.121)),
+    0 3.4px 6.7px light-dark(rgb(0 0 0 / 0.042), rgb(0 0 0 / 0.179)),
+    0 15px 30px light-dark(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.3));
+  --shadow-sheet:
+    0 0 0 1px light-dark(rgb(0 0 0 / 0.05), #333333), 0 2px 8px light-dark(rgb(0 0 0 / 0.1), transparent);
+
+  --layer-panel: 20;
+  --layer-toast: 60;
+
+  --duration-press: 120ms;
+  --duration-colour: 100ms;
+  --duration-chevron: 120ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

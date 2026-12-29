@@ -1,15 +1,13 @@
 <!--
-  DiceRoller — a floating panel for rolling dice from anywhere in the app:
-  quick buttons for common dice, advantage and disadvantage, free-form
+  DiceRoller — a module for rolling dice from anywhere in the app: quick
+  buttons for common dice, advantage and disadvantage, free-form
   notation, the latest result with its breakdown, and a short history where
   any past roll can be rolled again.
 -->
 <script lang="ts">
-  import X from "@lucide/svelte/icons/x";
+  import { onMount } from "svelte";
   import { roll, type Roll } from "$lib/dice";
-  import { closeDicePanel, dicePanel } from "$lib/dice-panel.svelte";
-  import { Button, IconButton, SectionHeading, TextField } from "$lib/ui";
-  import { pop } from "$lib/ui/motion";
+  import { Button, SectionHeading, TextField } from "$lib/ui";
 
   const HISTORY_KEY = "shelf.diceHistory";
   const HISTORY_LIMIT = 20;
@@ -71,16 +69,7 @@
     saveHistory();
   }
 
-  function onPanelKeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      closeDicePanel();
-    }
-  }
-
-  $effect(() => {
-    if (dicePanel.open) inputEl?.focus();
-  });
+  onMount(() => inputEl?.focus());
 </script>
 
 {#snippet breakdown(result: Roll)}
@@ -99,113 +88,67 @@
   {/each}
 {/snippet}
 
-{#if dicePanel.open}
-  <div
-    class="roller"
-    aria-label="Dice roller"
-    role="dialog"
-    tabindex="-1"
-    onkeydown={onPanelKeydown}
-    in:pop={{ animate: dicePanel.animate }}
-    out:pop={{ animate: dicePanel.animate, duration: 100 }}
-  >
-    <header>
-      <h2>Dice</h2>
-      <IconButton icon={X} label="Close dice roller" size="small" onclick={() => closeDicePanel({ animate: true })} />
-    </header>
-
-    <div class="result" aria-live="polite">
-      {#if latest}
-        <div class="total">{latest.total}</div>
-        <div class="expression">{latest.expression}</div>
-        <div class="parts">{@render breakdown(latest)}</div>
-      {:else}
-        <div class="expression">Pick a die or type a roll.</div>
-      {/if}
-    </div>
-
-    <div class="quick">
-      {#each QUICK_DICE as sides (sides)}
-        <Button onclick={() => rollExpression(`d${sides}`)}>d{sides}</Button>
-      {/each}
-      <Button title="2d20, keep highest" onclick={() => rollExpression("2d20kh1")}>Adv</Button>
-      <Button title="2d20, keep lowest" onclick={() => rollExpression("2d20kl1")}>Dis</Button>
-    </div>
-
-    <form onsubmit={submit}>
-      <TextField
-        label="Dice to roll"
-        bind:element={inputEl}
-        bind:value={input}
-        placeholder="2d6+3, 4d6kh3, d%"
-        invalid={error != null}
-        aria-describedby={error ? "dice-error" : undefined}
-        autocomplete="off"
-        spellcheck="false"
-      />
-      <Button variant="primary" type="submit">Roll</Button>
-    </form>
-    {#if error}
-      <p id="dice-error" class="error">{error}</p>
-    {/if}
-
-    {#if history.length > 1}
-      <div>
-        <SectionHeading>
-          Recent
-          {#snippet action()}<Button variant="ghost" onclick={clearHistory}>Clear</Button>{/snippet}
-        </SectionHeading>
-        <ol class="history">
-          {#each history.slice(1) as past, i (i)}
-            <li>
-              <button type="button" title="Roll again" onclick={() => rollExpression(past.expression)}>
-                <span class="past-expression">{past.expression}</span>
-                <span class="past-total">{past.total}</span>
-              </button>
-            </li>
-          {/each}
-        </ol>
-      </div>
+<div class="roller">
+  <div class="result" aria-live="polite">
+    {#if latest}
+      <div class="total">{latest.total}</div>
+      <div class="expression">{latest.expression}</div>
+      <div class="parts">{@render breakdown(latest)}</div>
+    {:else}
+      <div class="expression">Pick a die or type a roll.</div>
     {/if}
   </div>
-{/if}
+
+  <div class="quick">
+    {#each QUICK_DICE as sides (sides)}
+      <Button onclick={() => rollExpression(`d${sides}`)}>d{sides}</Button>
+    {/each}
+    <Button title="2d20, keep highest" onclick={() => rollExpression("2d20kh1")}>Adv</Button>
+    <Button title="2d20, keep lowest" onclick={() => rollExpression("2d20kl1")}>Dis</Button>
+  </div>
+
+  <form onsubmit={submit}>
+    <TextField
+      label="Dice to roll"
+      bind:element={inputEl}
+      bind:value={input}
+      placeholder="2d6+3, 4d6kh3, d%"
+      invalid={error != null}
+      aria-describedby={error ? "dice-error" : undefined}
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <Button variant="primary" type="submit">Roll</Button>
+  </form>
+  {#if error}
+    <p id="dice-error" class="error">{error}</p>
+  {/if}
+
+  {#if history.length > 1}
+    <div>
+      <SectionHeading>
+        Recent
+        {#snippet action()}<Button variant="ghost" onclick={clearHistory}>Clear</Button>{/snippet}
+      </SectionHeading>
+      <ol class="history">
+        {#each history.slice(1) as past, i (i)}
+          <li>
+            <button type="button" title="Roll again" onclick={() => rollExpression(past.expression)}>
+              <span class="past-expression">{past.expression}</span>
+              <span class="past-total">{past.total}</span>
+            </button>
+          </li>
+        {/each}
+      </ol>
+    </div>
+  {/if}
+</div>
 
 <style>
-  /* Bottom-left sits over the sidebar or outline, which keeps the library's
-     inspector and the reader's page and zoom controls uncovered. */
   .roller {
-    position: fixed;
-    bottom: var(--space-3);
-    left: var(--space-3);
-    z-index: var(--layer-panel);
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    width: 300px;
-    max-height: calc(100vh - 2 * var(--space-3) - var(--bar-height));
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    overflow-y: auto;
-    border-radius: var(--radius-m);
-    background: var(--bg-pop);
-    box-shadow: var(--shadow-pop);
-    transform-origin: bottom left;
-  }
-
-  .roller:focus-visible {
-    box-shadow: var(--shadow-pop);
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  h2 {
-    margin: 0;
-    font-family: var(--font-title);
-    font-size: var(--fs-medium);
-    font-weight: 600;
   }
 
   .result {

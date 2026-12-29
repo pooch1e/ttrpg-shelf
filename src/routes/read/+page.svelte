@@ -242,7 +242,7 @@
   }
 
   .viewer-container :global(.page .canvasWrapper) {
-    box-shadow: var(--shadow-sheet);
+    box-shadow: var(--shadow-page);
   }
 
   .overlay {

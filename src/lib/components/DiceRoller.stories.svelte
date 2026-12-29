@@ -3,19 +3,16 @@
 -->
 <script module lang="ts">
   import { defineMeta } from "@storybook/addon-svelte-csf";
-  import { closeDicePanel, toggleDicePanel } from "$lib/dice-panel.svelte";
   import DiceRoller from "./DiceRoller.svelte";
 
   const { Story } = defineMeta({
     title: "Screens/DiceRoller",
     component: DiceRoller,
-    // It is fixed to the window corner, so it needs a page to itself.
+    // It takes focus on mount, which would scroll a page showing every story.
     tags: ["!autodocs"],
-    beforeEach: () => {
-      closeDicePanel();
-      toggleDicePanel();
-    },
   });
 </script>
 
-<Story name="Default" />
+<Story name="Default">
+  {#snippet template()}<div style="width: 268px"><DiceRoller /></div>{/snippet}
+</Story>

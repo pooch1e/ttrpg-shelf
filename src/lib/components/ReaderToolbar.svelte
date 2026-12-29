@@ -1,6 +1,6 @@
 <!--
   ReaderToolbar — the bar above an open book: back to the library, the outline
-  toggle, a page box, zoom, and the shared theme and dice buttons.
+  toggle, a page box and zoom. It leaves room for the buttons in the corner.
 -->
 <script lang="ts">
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
@@ -8,7 +8,6 @@
   import MoveHorizontal from "@lucide/svelte/icons/move-horizontal";
   import PanelLeft from "@lucide/svelte/icons/panel-left";
   import Plus from "@lucide/svelte/icons/plus";
-  import HeaderTools from "./HeaderTools.svelte";
   import { IconButton, TextField } from "$lib/ui";
 
   interface Props {
@@ -81,8 +80,6 @@
   <span class="scale">{Math.round(scale * 100)}%</span>
   <IconButton icon={Plus} label="Zoom in" title="Zoom in (⌘+)" onclick={onzoomin} disabled={loading} />
   <IconButton icon={MoveHorizontal} label="Fit width" title="Fit width (⌘0)" onclick={onfitwidth} disabled={loading} />
-  <span class="divider"></span>
-  <HeaderTools />
 </header>
 
 <style>
@@ -92,7 +89,7 @@
     align-items: center;
     gap: var(--space-1);
     height: var(--bar-height);
-    padding: 0 var(--space-3);
+    padding: 0 max(var(--space-3), var(--corner-width, 0px)) 0 var(--space-3);
     border-bottom: 1px solid var(--line);
     color: var(--text-2);
     font-variant-numeric: tabular-nums;

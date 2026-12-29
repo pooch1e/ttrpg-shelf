@@ -16,7 +16,7 @@ Shelf's look is built on [Obsidian](https://obsidian.md)'s, with tag colours fro
 
 1. **Neutral surfaces, one accent.** Greys do the layout. Rust marks the main action, checked boxes, selection, focus and filters that are on.
 2. **States are washes.** Hover and the open row share one faint overlay, so they work on any surface.
-3. **Flat until it floats.** Only the dice panel has a full shadow.
+3. **Flat.** Panes sit side by side with a line between them. Nothing covers the page except a toast.
 4. **Dense and regular.** 30px controls, 25px sidebar rows, 30px table rows, 40px bars.
 5. **Readable everywhere.** Text meets WCAG AA (4.5:1) and focus rings and checkboxes 3:1, in both themes. `tokens.test.ts` checks this.
 6. **Motion answers a press.** Buttons shrink slightly when pressed. Rows never animate, and neither does anything opened from the keyboard.
@@ -34,6 +34,7 @@ Shelf's look is built on [Obsidian](https://obsidian.md)'s, with tag colours fro
 | Inspector | Obsidian's properties sidebar | Tag and collection chips |
 | Reader toolbar and outline | Obsidian's PDF viewer | Keeps the zoom percentage and the book title |
 | Buttons | Obsidian | A hover colour, which Obsidian doesn't have on macOS |
+| Modules | Obsidian's right sidebar and its corner button | One button per module, always in the same place. In windows under 1300px, an open module takes the inspector's place until it closes |
 | Focus ring | Notion's gap-and-ring shape | Rust |
 | Toasts | Notion's colours, Obsidian's 4 seconds and pause on hover | Shown bottom right. Problems use a callout that stays |
 | Accent | Shelf | None. Neither system's own accent passes contrast on buttons |
@@ -43,6 +44,10 @@ Shelf's look is built on [Obsidian](https://obsidian.md)'s, with tag colours fro
 ## Themes
 
 Every colour is a `light-dark()` pair and follows the system setting. The theme button in the header switches between system, light and dark, and the choice is remembered.
+
+## Modules
+
+Add-ons such as the dice roller are modules. To add one, write its content as a component and list it in [`src/lib/modules.ts`](../../src/lib/modules.ts) with a title, an icon and a ⌘ shortcut. `ModuleFrame` supplies the button, the sheet, the heading, Escape to close and the animation.
 
 ## Sources
 

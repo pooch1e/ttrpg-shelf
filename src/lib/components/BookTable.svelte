@@ -187,7 +187,7 @@
     }
   }
 
-  @media (max-width: 1000px) {
+  @container (max-width: 600px) {
     .date {
       display: none;
     }

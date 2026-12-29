@@ -39,6 +39,7 @@ ttrpg-shelf/
 | 15 | **GM tools live in the frontend.** The dice roller is pure TypeScript (`src/lib/dice.ts`, tested with Vitest) using `crypto.getRandomValues` with rejection sampling; its history is kept in `localStorage`, not SQLite. | It's UI state with no need for Rust or IPC, it runs unchanged in the future PWA, and roll history isn't worth a database migration. |
 | 16 | **Shelf has its own design system**, built on Obsidian's structure with Notion's tag colours. Tokens are in `src/lib/styles/tokens.css`, components in `src/lib/ui`, and Storybook documents both. See [`design-system/`](design-system/README.md). | Every screen shares one look in light and dark, and contrast is tested. Obsidian is a dense, sidebar-led desktop app like this one, so its sizes fit with few changes. |
 | 17 | **Tag colours are worked out from the tag's name**, not stored. | Every tag is coloured from the start with no migration or colour picker. Renaming a tag can change its colour, and we accept that. |
+| 18 | **Add-ons are modules**: each has a button in the window's top right corner and opens in a sheet docked on the right. They're listed in `src/lib/modules.ts`, and one is open at a time. | The sheet opens where you clicked, as in Obsidian, and moves the page over instead of covering it. A new tool needs a component and one entry in the list. |
 
 ## Roadmap
 
@@ -50,7 +51,7 @@ ttrpg-shelf/
 - Tags, nested collections, the collection tree built from folders on first scan, filters, and handling for missing files.
 
 **GM tools: dice roller** ✅
-- A floating panel (⌘D) with quick dice, advantage/disadvantage, dice notation with keep highest/lowest, and roll history.
+- A module in the right-hand sheet (⌘D) with quick dice, advantage/disadvantage, dice notation with keep highest/lowest, and roll history.
 
 **Stretch goals**
 - Cover thumbnails (drawn by pdf.js, cached on disk by Rust).

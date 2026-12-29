@@ -45,7 +45,6 @@
   } from "$lib/api";
   import { buildTree, collectionPaths, type CollectionNode } from "$lib/collections";
   import BookTable from "$lib/components/BookTable.svelte";
-  import HeaderTools from "$lib/components/HeaderTools.svelte";
   import Inspector from "$lib/components/Inspector.svelte";
   import Sidebar, { type View } from "$lib/components/Sidebar.svelte";
   import { Button, Callout, EmptyState, IconButton, Select, TextField, Toast } from "$lib/ui";
@@ -362,7 +361,6 @@
           disabled={scanning}
         />
       {/if}
-      <HeaderTools />
       {#if roots.length > 0}
         <Button variant="primary" icon={FolderPlus} onclick={addFolders} disabled={scanning}>Add folder</Button>
       {/if}
@@ -476,6 +474,17 @@
     grid-template-columns: 250px minmax(0, 1fr) 290px;
   }
 
+  /* There's no room for both here, so the module covers the inspector until it closes. */
+  @media (max-width: 1299px) {
+    :global(.sheet-open) .library.inspecting {
+      grid-template-columns: 250px minmax(0, 1fr);
+    }
+
+    :global(.sheet-open) .library > :global(.inspector) {
+      display: none;
+    }
+  }
+
   .library:not(:has(:global(.sidebar))) {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -485,7 +494,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding: var(--space-4) var(--space-5);
+    padding: 0 var(--space-5) var(--space-4);
     overflow-y: auto;
   }
 
@@ -493,12 +502,22 @@
     flex: none;
   }
 
+  /* Sticky, so books don't scroll underneath the window's corner buttons. */
   header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--bg-page);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
     min-height: var(--bar-height);
+    padding-right: max(0px, var(--corner-width) - var(--space-4));
+  }
+
+  .inspecting header {
+    padding-right: 0;
   }
 
   header > :global(.primary) {

@@ -178,9 +178,11 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-4);
+    padding: max(0px, var(--space-4) - var(--corner-height, 0px)) var(--space-4) var(--space-4);
     overflow-y: auto;
-    border-left: 1px solid var(--line);
+    /* A border stays put while the panel scrolls, which keeps the window's corner buttons clear. */
+    border-top: var(--corner-height, 0px) solid var(--bg-side);
+    box-shadow: -1px 0 0 var(--line);
     background: var(--bg-side);
   }
 

@@ -22,7 +22,7 @@
     { title: "Spacing", prefixes: ["space-"], kind: "size" },
     {
       title: "Sizes",
-      prefixes: ["control-", "icon-button-", "row-height", "row-indent", "table-row-", "bar-height"],
+      prefixes: ["control-", "icon-button-", "row-height", "row-indent", "table-row-", "bar-height", "sheet-width"],
       kind: "size",
     },
     { title: "Corners", prefixes: ["radius-"], kind: "radius" },

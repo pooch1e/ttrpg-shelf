@@ -41,17 +41,21 @@
   let drawn = $derived.by(() => {
     const slot = WIDTH / tray.shown.length;
     const radius = Math.min(MAX_RADIUS, slot * 0.46);
+    const ground = HEIGHT / 2 + radius * 0.95;
     return tray.shown.map((die, i) => {
       const { away, height } = motionAt((elapsed - i * STAGGER_MS) / ROLL_MS);
       const restX = WIDTH / 2 + (i - (tray.shown.length - 1) / 2) * Math.min(slot, MAX_RADIUS * 2.3);
       const litAtRest = dot(die.landed.normal, LIGHT);
+      const faces = visibleFaces(die, throws[i], away);
+      const depth = Math.max(...faces.flatMap((face) => face.vertices.map(([, y]) => -y)));
       return {
         x: restX - away * (restX + radius),
-        y: HEIGHT / 2 - height * radius * 0.6,
+        y: ground - (depth + height * 0.6) * radius,
+        ground,
         radius,
         height,
         dropped: settled && !die.kept,
-        faces: visibleFaces(die, throws[i], away).map((face) => ({
+        faces: faces.map((face) => ({
           value: face.value,
           points: face.vertices.map(([x, y]) => `${x * radius},${-y * radius}`).join(" "),
           fill: shade(dot(face.normal, LIGHT) - litAtRest),
@@ -93,7 +97,7 @@
       <ellipse
         class="shadow"
         cx={die.x}
-        cy={HEIGHT / 2 + die.radius * 0.98}
+        cy={die.ground}
         rx={die.radius * (0.75 - die.height * 0.3)}
         ry={die.radius * 0.12}
       />
@@ -128,11 +132,11 @@
   }
 
   .shadow {
-    fill: rgb(0 0 0 / 0.16);
+    fill: var(--die-shadow);
   }
 
   .die {
-    transition: opacity 160ms var(--ease-out);
+    transition: opacity var(--duration-colour) var(--ease-out);
   }
 
   .dropped {

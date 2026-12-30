@@ -102,6 +102,8 @@
   --shadow-page:
     0 0 0 1px light-dark(rgb(0 0 0 / 0.05), #333333), 0 2px 8px light-dark(rgb(0 0 0 / 0.1), transparent);
 
+  --die-shadow: light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.45));
+
   --layer-corner: 20;
   --layer-toast: 60;
 

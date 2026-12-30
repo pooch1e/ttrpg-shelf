@@ -110,8 +110,8 @@
 
   .more {
     position: absolute;
-    right: 0;
-    bottom: 0;
+    top: calc(100% + var(--space-3));
+    right: var(--space-2);
     color: var(--stage-text-2);
     font-size: var(--fs-smaller);
   }

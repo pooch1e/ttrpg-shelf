@@ -17,6 +17,7 @@
     { title: "Lines", prefixes: ["line"], kind: "colour" },
     { title: "Accent", prefixes: ["accent", "on-accent"], kind: "colour" },
     { title: "Danger and toasts", prefixes: ["danger", "toast"], kind: "colour" },
+    { title: "Dice stage", prefixes: ["stage-"], kind: "colour" },
     { title: "Tags", prefixes: ["tag-"], kind: "colour" },
     { title: "Type", prefixes: ["fs-"], kind: "type" },
     { title: "Spacing", prefixes: ["space-"], kind: "size" },

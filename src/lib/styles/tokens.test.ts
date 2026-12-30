@@ -76,6 +76,14 @@ const TEXT_PAIRS: [string, string[]][] = [
   ),
 ];
 
+describe("dice stage", () => {
+  it.each(["stage-text", "stage-text-2"])("%s is readable on it", (text) => {
+    for (const surface of ["stage-bg", "stage-bg-deep"]) {
+      expect(contrast(text, [surface], "dark")).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
 describe.each(themes)("%s theme", (theme) => {
   it.each(TEXT_PAIRS)("%s is readable on %j", (text, surfaces) => {
     expect(contrast(text, surfaces, theme)).toBeGreaterThanOrEqual(4.5);

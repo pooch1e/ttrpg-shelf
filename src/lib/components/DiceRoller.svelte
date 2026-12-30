@@ -2,7 +2,8 @@
   DiceRoller — a module for rolling dice from anywhere in the app: quick
   buttons for common dice, advantage and disadvantage, free-form
   notation, the latest result with its breakdown, and a short history where
-  any past roll can be rolled again. The dice tumble before the result shows.
+  any past roll can be rolled again. The dice
+  spin on a dark stage, in either theme, before the result shows.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
@@ -174,11 +175,14 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-1);
-    min-height: 200px;
+    min-height: 270px;
     padding: var(--space-2);
-    overflow: hidden;
+    border: 1px solid var(--stage-line);
     border-radius: var(--radius-m);
-    background: var(--hover);
+    outline: 1px solid color-mix(in oklab, var(--stage-line), transparent 65%);
+    outline-offset: -5px;
+    background: radial-gradient(circle at 50% 35%, var(--stage-bg), var(--stage-bg-deep) 85%);
+    color: var(--stage-text);
     text-align: center;
   }
 
@@ -190,11 +194,20 @@
   }
 
   .below-tray {
-    min-height: 80px;
+    width: 100%;
+    min-height: 96px;
+  }
+
+  .below-tray::before {
+    width: 70%;
+    height: 1px;
+    margin-bottom: var(--space-2);
+    background: linear-gradient(to right, transparent, var(--stage-line), transparent);
+    content: "";
   }
 
   .total {
-    font-family: var(--font-title);
+    font-family: var(--font-numeral);
     font-size: var(--fs-display);
     font-weight: 600;
     line-height: 1;
@@ -202,7 +215,7 @@
   }
 
   .expression {
-    color: var(--text-2);
+    color: var(--stage-text-2);
     font-size: var(--fs-smaller);
   }
 
@@ -213,11 +226,11 @@
 
   .op {
     margin: 0 var(--space-1);
-    color: var(--text-2);
+    color: var(--stage-text-2);
   }
 
   .dropped {
-    color: var(--text-2);
+    color: var(--stage-text-2);
     text-decoration: line-through;
   }
 

@@ -51,7 +51,7 @@ ttrpg-shelf/
 - Tags, nested collections, the collection tree built from folders on first scan, filters, and handling for missing files.
 
 **GM tools: dice roller** ✅
-- A module in the right-hand sheet (⌘D) with quick dice, advantage/disadvantage, dice notation with keep highest/lowest, and roll history. The dice tumble in 3D, drawn as SVG by `src/lib/dice-3d.ts` with no 3D library.
+- A module in the right-hand sheet (⌘D) with quick dice, advantage/disadvantage, dice notation with keep highest/lowest, and roll history. The dice spin in 3D with no 3D library: `src/lib/dice-3d.ts` works out the geometry and `src/lib/dice-render.ts` paints it on a canvas.
 
 **Stretch goals**
 - Cover thumbnails (drawn by pdf.js, cached on disk by Rust).

@@ -1,7 +1,7 @@
 /**
  * dice-3d — the geometry and motion behind the rolling dice. It builds each
- * polyhedron, turns it so the rolled face points at the viewer, and gives its
- * pose at any moment of a roll. A roll is played backwards from its landing
+ * polyhedron, turns it so the rolled face points at the camera, and gives its
+ * pose at any moment of a spin. A spin is played backwards from its landing
  * pose, so it always ends on the number that `dice.ts` picked, without physics.
  *
  * Axes are x right, y up and z towards the viewer. Shapes fit a unit sphere.
@@ -25,8 +25,11 @@ export interface Shape {
   faces: Face[];
   /** Numeral height as a share of the die's radius. */
   numeral: number;
-  /** How far the landed die leans, and towards which side, to show its depth. */
-  lean: { angle: number; azimuth: number };
+  /**
+   * Degrees the landed die tips forwards, or back if negative. Most dice show
+   * their depth head-on, but a d4 or d6 would look like a flat tile.
+   */
+  lean: number;
 }
 
 export interface TrayDie {
@@ -39,14 +42,16 @@ export interface TrayDie {
 }
 
 export interface Throw {
-  axis: Vec3;
-  /** Radians turned over the whole roll. */
-  spin: number;
+  /** Two turns applied one after the other, so the die tumbles instead of wheeling. */
+  turns: { axis: Vec3; angle: number }[];
 }
 
-export const MAX_TRAY_DICE = 5;
-export const ROLL_MS = 900;
-export const STAGGER_MS = 60;
+export const MAX_TRAY_DICE = 6;
+export const ROLL_MS = 1200;
+export const STAGGER_MS = 80;
+
+/** How far the camera is from a die's centre, in die radii. */
+export const CAMERA = 5;
 
 const GOLDEN = (1 + Math.sqrt(5)) / 2;
 const DEGREE = Math.PI / 180;
@@ -155,22 +160,20 @@ function numberFaces(normals: Vec3[]): number[] {
 export const SHAPES: Record<number, Shape> = {
   4: solid(TETRAHEDRON, TETRAHEDRON.map((v) => scale(v, -1)), {
     numeral: 0.62,
-    lean: { angle: 30, azimuth: 30 },
+    lean: -34,
   }),
-  6: solid(CUBE, AXES, { numeral: 0.8, lean: { angle: 30, azimuth: 60 }, upTo: "edge" }),
-  8: solid(AXES, CUBE, { numeral: 0.62, lean: { angle: 14, azimuth: 60 } }),
-  10: solid(D10_VERTICES, D10_NORMALS, { numeral: 0.5, lean: { angle: 12, azimuth: 60 } }),
-  12: solid(DODECAHEDRON, ICOSAHEDRON, { numeral: 0.5, lean: { angle: 14, azimuth: 60 } }),
-  20: solid(ICOSAHEDRON, DODECAHEDRON, { numeral: 0.38, lean: { angle: 10, azimuth: 60 } }),
+  6: solid(CUBE, AXES, { numeral: 0.8, lean: 20, upTo: "edge" }),
+  8: solid(AXES, CUBE, { numeral: 0.62, lean: 0 }),
+  10: solid(D10_VERTICES, D10_NORMALS, { numeral: 0.5, lean: 0 }),
+  12: solid(DODECAHEDRON, ICOSAHEDRON, { numeral: 0.5, lean: 0 }),
+  20: solid(ICOSAHEDRON, DODECAHEDRON, { numeral: 0.38, lean: 0 }),
 };
 
-/** Turns every face so that `landed` points at the viewer, upright, then leans the die. */
+/** Turns every face so that `landed` points at the camera, upright, then leans the die. */
 export function land(shape: Shape, landed: Face): Face[] {
   const right = cross(landed.up, landed.normal);
-  const azimuth = shape.lean.azimuth * DEGREE;
-  const leanAxis: Vec3 = [Math.sin(azimuth), -Math.cos(azimuth), 0];
   const turn = (v: Vec3) =>
-    rotate([dot(v, right), dot(v, landed.up), dot(v, landed.normal)], leanAxis, shape.lean.angle * DEGREE);
+    rotate([dot(v, right), dot(v, landed.up), dot(v, landed.normal)], [1, 0, 0], shape.lean * DEGREE);
   return shape.faces.map((face) => mapFace(face, turn));
 }
 
@@ -225,27 +228,34 @@ export function trayDice(roll: Roll): { shown: TrayDie[]; hidden: number } {
 }
 
 export function randomThrow(random: () => number = Math.random): Throw {
+  const side = random() < 0.5 ? -1 : 1;
   return {
-    axis: normalise([0.6 + random() * 0.4, random() - 0.5, -0.3 - random() * 0.5]),
-    spin: (2 + random()) * 2 * Math.PI,
+    turns: [
+      { axis: normalise([1, random() - 0.5, 0]), angle: (2 + random()) * 2 * Math.PI },
+      { axis: normalise([random() - 0.5, side, 0.3]), angle: (1 + random()) * 2 * Math.PI },
+    ],
   };
 }
 
-/**
- * Where a die is at `progress` (0 to 1) of its roll: `away` runs from 1 to 0 as
- * it slides in, and `height` is its bounce, from 1 down to 0.
- */
-export function motionAt(progress: number): { away: number; height: number } {
-  const left = 1 - Math.min(Math.max(progress, 0), 1);
-  return {
-    away: left ** 3,
-    height: left === 0 ? 0 : left ** 2 * Math.abs(Math.cos(2.5 * Math.PI * (1 - left))),
-  };
+/** How much of the spin is left at `progress` (0 to 1): fast at first, then easing onto the face. */
+export function spinLeft(progress: number): number {
+  return (1 - Math.min(Math.max(progress, 0), 1)) ** 3;
 }
 
-/** The faces the viewer can see with `away` of the spin still to go. */
-export function visibleFaces(die: TrayDie, { axis, spin }: Throw, away: number): Face[] {
-  const angle = -away * spin;
-  const turn = (v: Vec3) => rotate(v, axis, angle);
-  return die.faces.filter((f) => turn(f.normal)[2] > 1e-3).map((f) => mapFace(f, turn));
+/** The die's faces with `left` of its spin still to go. */
+export function facesAt(die: TrayDie, { turns }: Throw, left: number): Face[] {
+  if (left === 0) return die.faces;
+  const turn = (v: Vec3) => turns.reduce((point, { axis, angle }) => rotate(point, axis, -left * angle), v);
+  return die.faces.map((face) => mapFace(face, turn));
+}
+
+/** Whether the camera sees the outside of a face, allowing for perspective. */
+export function facesCamera({ normal, centre }: Face): boolean {
+  return normal[2] * CAMERA > dot(normal, centre);
+}
+
+/** Where a point lands on screen, in die radii from the die's centre, with y down. */
+export function project([x, y, z]: Vec3): [number, number] {
+  const nearness = CAMERA / (CAMERA - z);
+  return [x * nearness, -y * nearness];
 }

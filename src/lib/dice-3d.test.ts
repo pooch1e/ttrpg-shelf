@@ -9,11 +9,12 @@ import {
   SHAPES,
   cross,
   dot,
+  facesAt,
+  facesCamera,
   land,
-  motionAt,
   randomThrow,
+  spinLeft,
   trayDice,
-  visibleFaces,
 } from "./dice-3d";
 
 const CORNERS: Record<number, number> = { 4: 3, 6: 4, 8: 3, 10: 4, 12: 5, 20: 3 };
@@ -45,13 +46,14 @@ describe.each(ALL)("d$sides", ({ sides, shape }) => {
     }
   });
 
-  it("points the landed face at the viewer, upright, for every number", () => {
+  it("points the landed face at the camera, upright, for every number", () => {
     shape.faces.forEach((face, i) => {
       const faces = land(shape, face);
       const others = faces.filter((_, j) => j !== i).map((f) => f.normal[2]);
       expect(faces[i].normal[2]).toBeGreaterThan(Math.max(...others) + 0.05);
       expect(faces[i].up[1]).toBeGreaterThan(0.8);
-      expect(others.some((z) => z > 0.05)).toBe(true);
+      expect(Math.abs(faces[i].normal[0])).toBeLessThan(1e-9);
+      expect(faces.filter(facesCamera).length).toBeGreaterThan(1);
     });
   });
 });
@@ -79,7 +81,7 @@ describe("trayDice", () => {
     expect(many.shown).toHaveLength(MAX_TRAY_DICE);
     expect(many.hidden).toBe(8 - MAX_TRAY_DICE);
     expect(trayDice(rolled("1d20+1d3", 2))).toMatchObject({ shown: [{ kept: true }], hidden: 1 });
-    expect(trayDice(rolled("3d100", 55))).toMatchObject({ hidden: 1 });
+    expect(trayDice(rolled("4d100", 55))).toMatchObject({ hidden: 1 });
   });
 
   it("leaves out saved dice with impossible values", () => {
@@ -88,11 +90,19 @@ describe("trayDice", () => {
   });
 });
 
-describe("motion", () => {
-  it("ends at rest in the landing pose", () => {
-    expect(motionAt(1)).toEqual({ away: 0, height: 0 });
+describe("spin", () => {
+  it("only ever slows down, and ends in the landing pose", () => {
+    const steps = [0, 0.25, 0.5, 0.75, 1].map(spinLeft);
+    expect(steps).toEqual([...steps].sort((a, b) => b - a));
+    expect([steps[0], steps[4]]).toEqual([1, 0]);
     const [die] = trayDice(rolled("d20", 13)).shown;
-    const front = visibleFaces(die, randomThrow(), 0).reduce((a, b) => (a.normal[2] > b.normal[2] ? a : b));
-    expect(front.value).toBe(13);
+    expect(facesAt(die, randomThrow(), 0)).toBe(die.faces);
+    expect(die.landed.value).toBe(13);
+  });
+
+  it("closes in on the landing pose without a jump", () => {
+    const [die] = trayDice(rolled("d20", 13)).shown;
+    const nearly = facesAt(die, randomThrow(), 1e-6);
+    nearly.forEach((face, i) => expect(dot(face.normal, die.faces[i].normal)).toBeCloseTo(1));
   });
 });

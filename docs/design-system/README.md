@@ -19,7 +19,7 @@ Shelf's look is built on [Obsidian](https://obsidian.md)'s, with tag colours fro
 3. **Flat.** Panes sit side by side with a line between them. Nothing covers the page except a toast.
 4. **Dense and regular.** 30px controls, 25px sidebar rows, 30px table rows, 40px bars.
 5. **Readable everywhere.** Text meets WCAG AA (4.5:1) and focus rings and checkboxes 3:1, in both themes. `tokens.test.ts` checks this.
-6. **Motion answers a press.** Buttons shrink slightly when pressed. Rows never animate, and neither does anything opened from the keyboard. Dice are the one flourish: they tumble for about a second before the result shows, and land at once with reduced motion.
+6. **Motion answers a press.** Buttons shrink slightly when pressed. Rows never animate, and neither does anything opened from the keyboard. Dice are the one flourish: they spin for just over a second before the result shows, and land at once with reduced motion.
 
 ## What came from where
 
@@ -44,6 +44,10 @@ Shelf's look is built on [Obsidian](https://obsidian.md)'s, with tag colours fro
 ## Themes
 
 Every colour is a `light-dark()` pair and follows the system setting. The theme button in the header switches between system, light and dark, and the choice is remembered.
+
+## The dice stage
+
+The dice roller's result card departs from the neutral palette on purpose. It takes its mood from Baldur's Gate 3: smoky violet glass dice, a gold hairline and serif numerals. It stays dark in both themes, so text on it uses `--stage-text` and `--stage-text-2`. Setting `color-scheme: dark` on the card wouldn't work, because the build settles `light-dark()` at the root. The glass colours are in `src/lib/dice-render.ts`, since they are mixed for each facet.
 
 ## Modules
 

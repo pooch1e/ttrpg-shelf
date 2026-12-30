@@ -31,7 +31,7 @@
 
 <Story name="Every die">
   {#snippet template()}
-    <div style="display: grid; grid-template-columns: repeat(3, 236px); gap: 16px">
+    <div class="stage" style="display: grid; grid-template-columns: repeat(3, 236px); gap: 16px">
       {#each EVERY_DIE as die (die.expression)}<DiceTray roll={die} />{/each}
     </div>
   {/snippet}
@@ -39,24 +39,31 @@
 
 <Story name="Rolling">
   {#snippet template()}
-    <div style="width: 236px; overflow: hidden"><DiceTray roll={rolled("2d20", 20, 1)} animate /></div>
+    <div class="stage" style="width: 236px"><DiceTray roll={rolled("2d20", 20, 1)} animate /></div>
   {/snippet}
 </Story>
 
 <Story name="Advantage">
   {#snippet template()}
-    <div style="width: 236px"><DiceTray roll={rolled("2d20kh1", 6, 18)} /></div>
+    <div class="stage" style="width: 236px"><DiceTray roll={rolled("2d20kh1", 6, 18)} /></div>
   {/snippet}
 </Story>
 
 <Story name="Mixed dice">
   {#snippet template()}
-    <div style="width: 236px"><DiceTray roll={rolled("1d20+2d6+1d4", 12, 3, 6, 2)} /></div>
+    <div class="stage" style="width: 236px"><DiceTray roll={rolled("1d20+2d6+1d4", 12, 3, 6, 2)} /></div>
   {/snippet}
 </Story>
 
 <Story name="More than fit">
   {#snippet template()}
-    <div style="width: 236px"><DiceTray roll={rolled("8d6", 1, 2, 3, 4, 5, 6)} /></div>
+    <div class="stage" style="width: 236px"><DiceTray roll={rolled("9d6", 1, 2, 3, 4, 5, 6)} /></div>
   {/snippet}
 </Story>
+
+<style>
+  .stage {
+    padding: var(--space-4);
+    background: var(--stage-bg-deep);
+  }
+</style>

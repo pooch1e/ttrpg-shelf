@@ -1,3 +1,12 @@
+/**
+ * Vite configuration — builds the SvelteKit frontend and serves it to Tauri
+ * during development. Tauri has no Node.js server for SSR, so adapter-static
+ * with an index.html fallback makes the site a single-page app.
+ * See https://svelte.dev/docs/kit/single-page-apps
+ * and https://v2.tauri.app/start/frontend/sveltekit/
+ */
+import adapter from "@sveltejs/adapter-static";
+import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 import { sveltekit } from "@sveltejs/kit/vite";
 import process from "node:process";
@@ -5,7 +14,12 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [sveltekit()],
+  plugins: [
+    sveltekit({
+      preprocess: vitePreprocess(),
+      adapter: adapter({ fallback: "index.html" }),
+    }),
+  ],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

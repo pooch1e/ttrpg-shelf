@@ -2,7 +2,7 @@
  * fixtures — invented books, tags and collections for stories, shaped like the
  * data the Rust backend returns.
  */
-import type { Book, Collection, Tag } from "$lib/api";
+import type { Book, Collection, Tag } from "#lib/api.ts";
 
 const DAY = 86_400;
 const START = Date.UTC(2026, 10, 3) / 1000;

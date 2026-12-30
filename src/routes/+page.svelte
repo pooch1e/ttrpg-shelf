@@ -42,12 +42,12 @@
     type SortKey,
     type Tag,
     type TagMode,
-  } from "$lib/api";
-  import { buildTree, collectionPaths, type CollectionNode } from "$lib/collections";
-  import BookTable from "$lib/components/BookTable.svelte";
-  import Inspector from "$lib/components/Inspector.svelte";
-  import Sidebar, { type View } from "$lib/components/Sidebar.svelte";
-  import { Button, Callout, EmptyState, IconButton, Select, TextField, Toast } from "$lib/ui";
+  } from "#lib/api.ts";
+  import { buildTree, collectionPaths, type CollectionNode } from "#lib/collections.ts";
+  import BookTable from "#lib/components/BookTable.svelte";
+  import Inspector from "#lib/components/Inspector.svelte";
+  import Sidebar, { type View } from "#lib/components/Sidebar.svelte";
+  import { Button, Callout, EmptyState, IconButton, Select, TextField, Toast } from "#lib/ui/index.ts";
 
   const SORT_STORAGE_KEY = "shelf.sort";
   const TEXT_DEBOUNCE_MS = 150;

@@ -2,7 +2,7 @@
   Stories for Select.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import Select from "./Select.svelte";
 
   const { Story } = defineMeta({

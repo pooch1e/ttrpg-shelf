@@ -2,7 +2,7 @@
   Stories for EmptyState.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import FolderPlus from "@lucide/svelte/icons/folder-plus";
   import Button from "./Button.svelte";
   import EmptyState from "./EmptyState.svelte";

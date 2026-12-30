@@ -2,7 +2,7 @@
   Stories for Callout.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import Callout from "./Callout.svelte";
 
   const { Story } = defineMeta({

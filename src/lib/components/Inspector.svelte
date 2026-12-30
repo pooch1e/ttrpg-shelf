@@ -5,8 +5,8 @@
 -->
 <script lang="ts">
   import X from "@lucide/svelte/icons/x";
-  import type { Book, Collection, Tag as BookTag } from "$lib/api";
-  import { Button, Callout, IconButton, SectionHeading, Select, Tag, TextField } from "$lib/ui";
+  import type { Book, Collection, Tag as BookTag } from "#lib/api.ts";
+  import { Button, Callout, IconButton, SectionHeading, Select, Tag, TextField } from "#lib/ui/index.ts";
 
   interface Props {
     books: Book[];

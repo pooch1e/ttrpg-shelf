@@ -5,8 +5,8 @@
  */
 import Dices from "@lucide/svelte/icons/dices";
 import type { Component } from "svelte";
-import DiceRoller from "$lib/components/DiceRoller.svelte";
-import type { Icon } from "$lib/ui/icon";
+import DiceRoller from "#lib/components/DiceRoller.svelte";
+import type { Icon } from "#lib/ui/icon.ts";
 
 export interface Module {
   id: string;

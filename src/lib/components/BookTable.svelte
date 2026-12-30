@@ -4,9 +4,9 @@
   double-click, opens it. The parent owns the selection.
 -->
 <script lang="ts">
-  import type { Book } from "$lib/api";
-  import { formatDate, formatSize } from "$lib/format";
-  import { Badge, Checkbox, Tag } from "$lib/ui";
+  import type { Book } from "#lib/api.ts";
+  import { formatDate, formatSize } from "#lib/format.ts";
+  import { Badge, Checkbox, Tag } from "#lib/ui/index.ts";
 
   interface Props {
     books: Book[];

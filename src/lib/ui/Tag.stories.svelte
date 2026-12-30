@@ -2,8 +2,8 @@
   Stories for Tag.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
-  import { TAG_COLOURS } from "$lib/tag-colour";
+  import { defineMeta } from "@storybook/sveltekit";
+  import { TAG_COLOURS } from "#lib/tag-colour.ts";
   import Tag from "./Tag.svelte";
 
   const { Story } = defineMeta({

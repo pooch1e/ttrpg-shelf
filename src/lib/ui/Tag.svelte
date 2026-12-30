@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import X from "@lucide/svelte/icons/x";
-  import { tagColour, type TagColour } from "$lib/tag-colour";
+  import { tagColour, type TagColour } from "#lib/tag-colour.ts";
 
   interface Props {
     name: string;

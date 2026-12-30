@@ -2,7 +2,7 @@
   Stories for SectionHeading.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import Plus from "@lucide/svelte/icons/plus";
   import IconButton from "./IconButton.svelte";
   import SectionHeading from "./SectionHeading.svelte";

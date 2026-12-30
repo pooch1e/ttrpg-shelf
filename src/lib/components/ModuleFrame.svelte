@@ -12,11 +12,11 @@
   import Moon from "@lucide/svelte/icons/moon";
   import Sun from "@lucide/svelte/icons/sun";
   import type { Snippet } from "svelte";
-  import { moduleSheet, toggleModule } from "$lib/module-sheet.svelte";
-  import { MODULES } from "$lib/modules";
-  import { cycleTheme, theme } from "$lib/theme.svelte";
-  import { IconButton } from "$lib/ui";
-  import { slideIn } from "$lib/ui/motion";
+  import { moduleSheet, toggleModule } from "#lib/module-sheet.svelte.ts";
+  import { MODULES } from "#lib/modules.ts";
+  import { cycleTheme, theme } from "#lib/theme.svelte.ts";
+  import { IconButton } from "#lib/ui/index.ts";
+  import { slideIn } from "#lib/ui/motion.ts";
 
   let { children }: { children: Snippet } = $props();
 

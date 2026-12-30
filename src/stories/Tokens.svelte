@@ -3,7 +3,7 @@
   can't fall out of date. Each colour appears in both themes.
 -->
 <script lang="ts">
-  import css from "$lib/styles/tokens.css?raw";
+  import css from "#lib/styles/tokens.css?raw";
 
   interface Token {
     name: string;

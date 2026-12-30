@@ -11,9 +11,9 @@
   import Pencil from "@lucide/svelte/icons/pencil";
   import Plus from "@lucide/svelte/icons/plus";
   import X from "@lucide/svelte/icons/x";
-  import type { Tag, TagMode } from "$lib/api";
-  import type { CollectionNode } from "$lib/collections";
-  import { IconButton, InlineEdit, SectionHeading, SegmentedControl, TreeRow } from "$lib/ui";
+  import type { Tag, TagMode } from "#lib/api.ts";
+  import type { CollectionNode } from "#lib/collections.ts";
+  import { IconButton, InlineEdit, SectionHeading, SegmentedControl, TreeRow } from "#lib/ui/index.ts";
 
   interface Props {
     view: View;

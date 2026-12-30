@@ -2,8 +2,8 @@
   Stories for Inspector.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
-  import { collectionPaths } from "$lib/collections";
+  import { defineMeta } from "@storybook/sveltekit";
+  import { collectionPaths } from "#lib/collections.ts";
   import { books, collections, missingBook, tags } from "../../stories/fixtures";
   import Inspector from "./Inspector.svelte";
 

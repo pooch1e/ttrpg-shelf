@@ -2,7 +2,7 @@
   Stories for TextField.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import Search from "@lucide/svelte/icons/search";
   import TextField from "./TextField.svelte";
 

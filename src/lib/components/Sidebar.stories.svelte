@@ -2,8 +2,8 @@
   Stories for Sidebar.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
-  import { buildTree } from "$lib/collections";
+  import { defineMeta } from "@storybook/sveltekit";
+  import { buildTree } from "#lib/collections.ts";
   import { books, collections, tags } from "../../stories/fixtures";
   import Sidebar from "./Sidebar.svelte";
 

@@ -6,8 +6,8 @@
 -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import { roll, type Roll } from "$lib/dice";
-  import { Button, SectionHeading, TextField } from "$lib/ui";
+  import { roll, type Roll } from "#lib/dice.ts";
+  import { Button, SectionHeading, TextField } from "#lib/ui/index.ts";
 
   const HISTORY_KEY = "shelf.diceHistory";
   const HISTORY_LIMIT = 20;

@@ -2,8 +2,8 @@
   Stories for ModuleFrame.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
-  import { moduleSheet } from "$lib/module-sheet.svelte";
+  import { defineMeta } from "@storybook/sveltekit";
+  import { moduleSheet } from "#lib/module-sheet.svelte.ts";
   import ModuleFrame from "./ModuleFrame.svelte";
 
   const { Story } = defineMeta({

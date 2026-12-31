@@ -2,7 +2,7 @@
   Stories for InlineEdit.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import InlineEdit from "./InlineEdit.svelte";
 
   const { Story } = defineMeta({

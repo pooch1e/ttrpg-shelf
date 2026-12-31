@@ -35,7 +35,7 @@ docs/                Architecture notes, design system and research
 
 ## Running
 
-You need [Rust](https://rustup.rs), Node 20+, and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+You need [Rust](https://rustup.rs), Node 22.17+, and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
 
 ```sh
 npm install

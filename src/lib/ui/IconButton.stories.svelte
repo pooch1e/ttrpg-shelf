@@ -2,7 +2,7 @@
   Stories for IconButton.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import Dices from "@lucide/svelte/icons/dices";
   import Pencil from "@lucide/svelte/icons/pencil";
   import IconButton from "./IconButton.svelte";

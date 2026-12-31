@@ -5,8 +5,8 @@
 -->
 <script lang="ts">
   import "../app.css";
-  import ModuleFrame from "$lib/components/ModuleFrame.svelte";
-  import { syncWindowTheme } from "$lib/theme.svelte";
+  import ModuleFrame from "#lib/components/ModuleFrame.svelte";
+  import { syncWindowTheme } from "#lib/theme.svelte.ts";
   import { onMount } from "svelte";
 
   let { children } = $props();

@@ -8,10 +8,10 @@
   import { onMount } from "svelte";
   import { page } from "$app/state";
   import type { EventBus, PDFLinkService, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
-  import { errorMessage, openBook, setLastPage, type Book } from "$lib/api";
-  import { loadViewer, openDocument, type OutlineNode } from "$lib/pdf";
-  import ReaderToolbar from "$lib/components/ReaderToolbar.svelte";
-  import { EmptyState, TreeRow } from "$lib/ui";
+  import { errorMessage, openBook, setLastPage, type Book } from "#lib/api.ts";
+  import { loadViewer, openDocument, type OutlineNode } from "#lib/pdf.ts";
+  import ReaderToolbar from "#lib/components/ReaderToolbar.svelte";
+  import { EmptyState, TreeRow } from "#lib/ui/index.ts";
 
   const SAVE_DELAY_MS = 800;
 

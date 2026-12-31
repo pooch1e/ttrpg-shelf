@@ -2,7 +2,7 @@
   Stories for the design tokens.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import Tokens from "./Tokens.svelte";
 
   const { Story } = defineMeta({ title: "Design system/Tokens", component: Tokens, tags: ["!autodocs"] });

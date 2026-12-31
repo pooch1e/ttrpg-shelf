@@ -8,7 +8,7 @@
   import MoveHorizontal from "@lucide/svelte/icons/move-horizontal";
   import PanelLeft from "@lucide/svelte/icons/panel-left";
   import Plus from "@lucide/svelte/icons/plus";
-  import { IconButton, TextField } from "$lib/ui";
+  import { IconButton, TextField } from "#lib/ui/index.ts";
 
   interface Props {
     title: string;

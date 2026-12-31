@@ -2,7 +2,7 @@
   Stories for ReaderToolbar.
 -->
 <script module lang="ts">
-  import { defineMeta } from "@storybook/addon-svelte-csf";
+  import { defineMeta } from "@storybook/sveltekit";
   import ReaderToolbar from "./ReaderToolbar.svelte";
 
   const { Story } = defineMeta({

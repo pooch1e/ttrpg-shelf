@@ -2,11 +2,15 @@
   DiceRoller — a module for rolling dice from anywhere in the app: quick
   buttons for common dice, advantage and disadvantage, free-form
   notation, the latest result with its breakdown, and a short history where
-  any past roll can be rolled again.
+  any past roll can be rolled again. The dice
+  spin on a dark stage, in either theme, before the result shows.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
+  import { prefersReducedMotion } from "svelte/motion";
+  import DiceTray from "#lib/components/DiceTray.svelte";
   import { roll, type Roll } from "#lib/dice.ts";
+  import { trayDice } from "#lib/dice-3d.ts";
   import { Button, SectionHeading, TextField } from "#lib/ui/index.ts";
 
   const HISTORY_KEY = "shelf.diceHistory";
@@ -19,6 +23,9 @@
   let inputEl = $state<HTMLInputElement>();
 
   let latest = $derived(history[0]);
+  let hasTray = $derived(latest != null && trayDice(latest).shown.length > 0);
+  let rolling = $state(false);
+  let rollCount = $state(0);
 
   function loadHistory(): Roll[] {
     try {
@@ -57,6 +64,8 @@
     error = null;
     history = [result.value, ...history].slice(0, HISTORY_LIMIT);
     saveHistory();
+    rollCount++;
+    rolling = hasTray && !prefersReducedMotion.current;
   }
 
   function submit(event: SubmitEvent) {
@@ -66,6 +75,7 @@
 
   function clearHistory() {
     history = [];
+    rolling = false;
     saveHistory();
   }
 
@@ -89,14 +99,21 @@
 {/snippet}
 
 <div class="roller">
-  <div class="result" aria-live="polite">
-    {#if latest}
-      <div class="total">{latest.total}</div>
-      <div class="expression">{latest.expression}</div>
-      <div class="parts">{@render breakdown(latest)}</div>
-    {:else}
-      <div class="expression">Pick a die or type a roll.</div>
+  <div class="result">
+    {#if hasTray}
+      {#key rollCount}
+        <DiceTray roll={latest} animate={rolling} onsettle={() => (rolling = false)} />
+      {/key}
     {/if}
+    <div class="outcome" class:below-tray={hasTray} aria-live="polite">
+      {#if !latest}
+        <div class="expression">Pick a die or type a roll.</div>
+      {:else if !rolling}
+        <div class="total">{latest.total}</div>
+        <div class="expression">{latest.expression}</div>
+        <div class="parts">{@render breakdown(latest)}</div>
+      {/if}
+    </div>
   </div>
 
   <div class="quick">
@@ -157,16 +174,40 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    gap: var(--space-0);
-    min-height: 96px;
+    gap: var(--space-1);
+    min-height: 270px;
     padding: var(--space-2);
+    border: 1px solid var(--stage-line);
     border-radius: var(--radius-m);
-    background: var(--hover);
+    outline: 1px solid color-mix(in oklab, var(--stage-line), transparent 65%);
+    outline-offset: -5px;
+    background: radial-gradient(circle at 50% 35%, var(--stage-bg), var(--stage-bg-deep) 85%);
+    color: var(--stage-text);
     text-align: center;
   }
 
+  .outcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-0);
+  }
+
+  .below-tray {
+    width: 100%;
+    min-height: 96px;
+  }
+
+  .below-tray::before {
+    width: 70%;
+    height: 1px;
+    margin-bottom: var(--space-2);
+    background: linear-gradient(to right, transparent, var(--stage-line), transparent);
+    content: "";
+  }
+
   .total {
-    font-family: var(--font-title);
+    font-family: var(--font-numeral);
     font-size: var(--fs-display);
     font-weight: 600;
     line-height: 1;
@@ -174,7 +215,7 @@
   }
 
   .expression {
-    color: var(--text-2);
+    color: var(--stage-text-2);
     font-size: var(--fs-smaller);
   }
 
@@ -185,11 +226,11 @@
 
   .op {
     margin: 0 var(--space-1);
-    color: var(--text-2);
+    color: var(--stage-text-2);
   }
 
   .dropped {
-    color: var(--text-2);
+    color: var(--stage-text-2);
     text-decoration: line-through;
   }
 

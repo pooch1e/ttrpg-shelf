@@ -66,6 +66,7 @@
 
   --font-ui: ui-sans-serif, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Inter, sans-serif;
   --font-title: var(--font-ui);
+  --font-numeral: Palatino, "Palatino Linotype", "Book Antiqua", "Times New Roman", serif;
   --fs-smaller: 12px;
   --fs-small: 13px;
   --fs-medium: 15px;
@@ -101,6 +102,12 @@
   --focus-ring-inset: inset 0 0 0 1px var(--accent-text), 0 0 0 1px var(--accent-text);
   --shadow-page:
     0 0 0 1px light-dark(rgb(0 0 0 / 0.05), #333333), 0 2px 8px light-dark(rgb(0 0 0 / 0.1), transparent);
+
+  --stage-bg: #2a2439;
+  --stage-bg-deep: #110e1b;
+  --stage-line: #a37c46;
+  --stage-text: #ece8f6;
+  --stage-text-2: #b5aec8;
 
   --layer-corner: 20;
   --layer-toast: 60;

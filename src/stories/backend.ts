@@ -15,9 +15,10 @@ import type {
   SessionDetails,
 } from "#lib/api.ts";
 import { campaigns as campaignStore } from "#lib/campaigns.svelte.ts";
+import { mockAssistant, type AssistantData } from "./assistant-backend";
 import * as fixtures from "./fixtures";
 
-interface Data {
+interface Data extends AssistantData {
   campaigns?: Campaign[];
   sessions?: Session[];
   notes?: Note[];
@@ -32,6 +33,7 @@ export function mockBackend(data: Data = {}) {
   Object.assign(campaignStore, { list: [], loaded: false, chosenId: null });
 
   const commands: Record<string, (args: any) => unknown> = {
+    ...mockAssistant(data),
     list_campaigns: () => campaigns,
     create_campaign: ({ name }: { name: string }) => {
       campaigns = [...campaigns, { id: ++nextId, name, sessionCount: 0, noteCount: 0, characterCount: 0 }];

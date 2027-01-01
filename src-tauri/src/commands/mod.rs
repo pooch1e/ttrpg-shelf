@@ -7,6 +7,7 @@ pub mod characters;
 pub mod collections;
 pub mod library;
 pub mod notes;
+pub mod providers;
 pub mod reading;
 pub mod tags;
 

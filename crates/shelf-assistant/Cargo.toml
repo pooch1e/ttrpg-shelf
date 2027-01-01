@@ -1,0 +1,22 @@
+# shelf-assistant: talks to the companies that run the assistant's language models, and keeps
+# your keys for them. Separate from shelf-core so that one never needs the network.
+[package]
+name = "shelf-assistant"
+version = "0.1.0"
+edition = "2024"
+authors = ["Joel Kram"]
+description = "Connects ttrpg-shelf's assistant to Claude and DeepSeek"
+license = "MIT"
+
+[dependencies]
+# In beta, so a new version is only taken on purpose. Its "log" feature stays off: nothing
+# about a request belongs in a log.
+anthropic = { version = "=0.5.0", default-features = false, features = ["rustls"] }
+keyring = "4.2"
+serde = { version = "1.0.230", features = ["derive"] }
+thiserror = "2"
+
+[dev-dependencies]
+anthropic = { version = "=0.5.0", default-features = false, features = ["test-util"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }

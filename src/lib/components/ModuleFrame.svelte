@@ -17,7 +17,7 @@
   import type { Snippet } from "svelte";
   import AddOnManager from "#lib/components/AddOnManager.svelte";
   import { isModuleOn } from "#lib/module-choices.svelte.ts";
-  import { moduleSheet, toggleModule } from "#lib/module-sheet.svelte.ts";
+  import { ADD_ONS_ID, moduleSheet, toggleModule } from "#lib/module-sheet.svelte.ts";
   import { MODULES } from "#lib/modules.ts";
   import { cycleTheme, theme } from "#lib/theme.svelte.ts";
   import { IconButton } from "#lib/ui/index.ts";
@@ -32,7 +32,7 @@
   };
 
   /** Opens in the sheet like a module, but isn't listed as one, so it can't be turned off. */
-  const ADD_ONS = { id: "add-ons", title: "Add-ons", content: AddOnManager };
+  const ADD_ONS = { id: ADD_ONS_ID, title: "Add-ons", content: AddOnManager };
 
   let cornerToolbar: HTMLElement;
   let modulesTurnedOn = $derived(MODULES.filter(isModuleOn));

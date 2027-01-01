@@ -6,6 +6,7 @@ mod commands;
 use std::sync::Mutex;
 
 use commands::AppState;
+use shelf_assistant::{Keys, SystemKeychain};
 use shelf_core::Catalogue;
 use tauri::Manager;
 
@@ -24,6 +25,9 @@ pub fn run() {
                 catalogue: Mutex::new(Catalogue::open(&db)?),
                 scanner: Mutex::new(Catalogue::open(&db)?),
             });
+            app.manage(Keys::new(SystemKeychain {
+                service: app.config().identifier.clone(),
+            }));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -67,6 +71,10 @@ pub fn run() {
             commands::characters::delete_character,
             commands::characters::get_encounter,
             commands::characters::save_encounter,
+            commands::providers::has_provider_key,
+            commands::providers::save_provider_key,
+            commands::providers::remove_provider_key,
+            commands::providers::check_provider_key,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

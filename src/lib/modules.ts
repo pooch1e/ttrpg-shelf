@@ -4,9 +4,11 @@
  * and list it here. The Add-ons screen turns each one on and off.
  */
 import Dices from "@lucide/svelte/icons/dices";
+import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import Users from "@lucide/svelte/icons/users";
 import type { Component } from "svelte";
+import AssistantSettings from "#lib/components/AssistantSettings.svelte";
 import Characters from "#lib/components/Characters.svelte";
 import DiceRoller from "#lib/components/DiceRoller.svelte";
 import Notes from "#lib/components/Notes.svelte";
@@ -53,5 +55,15 @@ export const MODULES: Module[] = [
     icon: Users,
     shortcut: "k",
     content: Characters,
+  },
+  {
+    id: "assistant",
+    title: "Assistant",
+    description: "Ask about your campaign, describe a scene or write a recap. Needs a Claude or DeepSeek key.",
+    icon: MessageSquareText,
+    shortcut: "i",
+    content: AssistantSettings,
+    startsOff: true,
+    settings: AssistantSettings,
   },
 ];

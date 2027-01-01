@@ -2,16 +2,20 @@
 //! that reconciles it with what's on disk. Books are keyed by `file_id`, so a
 //! renamed or moved file keeps its reading state, and a file that disappears
 //! is marked missing rather than deleted. Tags, collections, book queries,
-//! campaigns and notes live in the submodules.
+//! campaigns, notes, characters and encounters live in the submodules.
 
 mod campaigns;
+mod characters;
 mod collections;
+mod encounters;
 mod notes;
 mod query;
 mod tags;
 
 pub use campaigns::{Campaign, Session, SessionDetails};
+pub use characters::{Character, CharacterDetails, Section, Stat};
 pub use collections::Collection;
+pub use encounters::{Combatant, Encounter};
 pub use notes::{Note, NoteQuery};
 pub use query::{BookQuery, TagMode};
 pub use tags::{Tag, TagRef};
@@ -34,6 +38,8 @@ pub enum Error {
     Migration(#[from] rusqlite_migration::Error),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
     #[error("no book with id {0}")]
     BookNotFound(String),
     #[error("no tag with id {0}")]
@@ -52,6 +58,8 @@ pub enum Error {
     SessionNotFound(i64),
     #[error("no note with id {0}")]
     NoteNotFound(i64),
+    #[error("no character with id {0}")]
+    CharacterNotFound(i64),
     #[error("a session needs a real date")]
     InvalidDate,
 }
@@ -129,6 +137,26 @@ const MIGRATIONS: &[M<'static>] = &[
     );
     CREATE INDEX notes_campaign ON notes(campaign_id, updated_at);
     CREATE INDEX notes_session ON notes(session_id);",
+    ),
+    // AUTOINCREMENT, because encounters refer to characters by id from inside
+    // their JSON, where a reused id would point at the wrong character.
+    M::up(
+        "CREATE TABLE characters (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        name        TEXT    NOT NULL,
+        player      TEXT    NOT NULL,
+        stats       TEXT    NOT NULL,
+        sections    TEXT    NOT NULL
+    );
+    CREATE INDEX characters_campaign ON characters(campaign_id);
+    CREATE TABLE encounters (
+        campaign_id INTEGER PRIMARY KEY REFERENCES campaigns(id) ON DELETE CASCADE,
+        state       TEXT    NOT NULL
+    );
+    ALTER TABLE notes ADD COLUMN
+        character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL;
+    CREATE INDEX notes_character ON notes(character_id);",
     ),
 ];
 
@@ -506,6 +534,13 @@ fn ensure_folder_collection(conn: &Connection, parent: Option<i64>, folder: &Pat
     Ok(conn.last_insert_rowid())
 }
 
+/// Reads a column that holds JSON.
+fn json_column<T: serde::de::DeserializeOwned>(row: &Row, index: usize) -> rusqlite::Result<T> {
+    serde_json::from_str(&row.get::<_, String>(index)?).map_err(|err| {
+        rusqlite::Error::FromSqlConversionFailure(index, rusqlite::types::Type::Text, err.into())
+    })
+}
+
 /// Trims a user-supplied name, rejecting one that is empty.
 fn clean_name(name: &str) -> Result<&str> {
     let trimmed = name.trim();
@@ -784,6 +819,28 @@ mod tests {
         assert_eq!(book.tags[0].name, "horror");
         assert_eq!(book.collection_ids, [7]);
         assert!(cat.campaigns().unwrap().is_empty());
+    }
+
+    #[test]
+    fn upgrading_a_database_with_notes_keeps_them() {
+        let dir = TempDir::new().unwrap();
+        let db = dir.path().join("shelf.db");
+        {
+            let mut conn = Connection::open(&db).unwrap();
+            Migrations::from_slice(&MIGRATIONS[..3])
+                .to_latest(&mut conn)
+                .unwrap();
+            conn.execute_batch(
+                "INSERT INTO campaigns (id, name) VALUES (1, 'c');
+                 INSERT INTO sessions VALUES (2, 1, 1, '2026-12-01', '');
+                 INSERT INTO notes VALUES (3, 1, 2, 'Title', 'Body', 9);",
+            )
+            .unwrap();
+        }
+        let cat = Catalogue::open(&db).unwrap();
+        let note = cat.note(3).unwrap();
+        assert_eq!((note.body.as_str(), note.updated_at), ("Body", 9));
+        assert_eq!((note.session_id, note.character_id), (Some(2), None));
     }
 
     #[test]

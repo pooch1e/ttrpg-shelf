@@ -1,7 +1,7 @@
 //! Tauri commands — the IPC surface the Svelte UI calls with `invoke()`:
 //! managing library roots, rescanning, querying books, tags and collections,
 //! saving reading progress, serving byte ranges of a book to pdf.js, and
-//! keeping campaigns, sessions and notes.
+//! keeping campaigns, sessions, notes, characters and encounters.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -9,8 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use shelf_core::{
-    Book, BookQuery, Campaign, Catalogue, Collection, Note, NoteQuery, Root, ScanReport, Session,
-    SessionDetails, Tag, TagRef, storage,
+    Book, BookQuery, Campaign, Catalogue, Character, CharacterDetails, Collection, Encounter, Note,
+    NoteQuery, Root, ScanReport, Session, SessionDetails, Tag, TagRef, storage,
 };
 use tauri::{AppHandle, Manager, State, ipc::Response};
 
@@ -252,8 +252,9 @@ pub fn create_note(
     state: State<AppState>,
     campaign_id: i64,
     session_id: Option<i64>,
+    character_id: Option<i64>,
 ) -> CmdResult<Note> {
-    Ok(catalogue(&state)?.create_note(campaign_id, session_id, now())?)
+    Ok(catalogue(&state)?.create_note(campaign_id, session_id, character_id, now())?)
 }
 
 /// Called on every keystroke, so it runs off the main thread: a rescan holding
@@ -264,11 +265,59 @@ pub fn update_note(state: State<AppState>, id: i64, title: String, body: String)
 }
 
 #[tauri::command]
-pub fn move_note(state: State<AppState>, id: i64, session_id: Option<i64>) -> CmdResult<()> {
-    Ok(catalogue(&state)?.move_note(id, session_id)?)
+pub fn move_note(
+    state: State<AppState>,
+    id: i64,
+    session_id: Option<i64>,
+    character_id: Option<i64>,
+) -> CmdResult<()> {
+    Ok(catalogue(&state)?.move_note(id, session_id, character_id)?)
 }
 
 #[tauri::command]
 pub fn delete_note(state: State<AppState>, id: i64) -> CmdResult<()> {
     Ok(catalogue(&state)?.delete_note(id)?)
+}
+
+#[tauri::command]
+pub fn list_characters(state: State<AppState>, campaign_id: i64) -> CmdResult<Vec<Character>> {
+    Ok(catalogue(&state)?.characters(campaign_id)?)
+}
+
+#[tauri::command]
+pub fn create_character(
+    state: State<AppState>,
+    campaign_id: i64,
+    details: CharacterDetails,
+) -> CmdResult<i64> {
+    Ok(catalogue(&state)?.create_character(campaign_id, &details)?)
+}
+
+/// Called on every keystroke; see `update_note`.
+#[tauri::command(async)]
+pub fn update_character(
+    state: State<AppState>,
+    id: i64,
+    details: CharacterDetails,
+) -> CmdResult<()> {
+    Ok(catalogue(&state)?.update_character(id, &details)?)
+}
+
+#[tauri::command]
+pub fn delete_character(state: State<AppState>, id: i64) -> CmdResult<()> {
+    Ok(catalogue(&state)?.delete_character(id)?)
+}
+
+#[tauri::command]
+pub fn get_encounter(state: State<AppState>, campaign_id: i64) -> CmdResult<Encounter> {
+    Ok(catalogue(&state)?.encounter(campaign_id)?)
+}
+
+#[tauri::command]
+pub fn save_encounter(
+    state: State<AppState>,
+    campaign_id: i64,
+    encounter: Encounter,
+) -> CmdResult<()> {
+    Ok(catalogue(&state)?.save_encounter(campaign_id, &encounter)?)
 }

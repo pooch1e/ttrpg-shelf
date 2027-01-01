@@ -8,6 +8,7 @@ pub mod scan;
 pub mod storage;
 
 pub use catalogue::{
-    Book, BookQuery, Campaign, Catalogue, Collection, Error, Note, NoteQuery, Result, Root,
-    ScanReport, Session, SessionDetails, SortKey, Tag, TagMode, TagRef,
+    Book, BookQuery, Campaign, Catalogue, Character, CharacterDetails, Collection, Combatant,
+    Encounter, Error, Note, NoteQuery, Result, Root, ScanReport, Section, Session, SessionDetails,
+    SortKey, Stat, Tag, TagMode, TagRef,
 };

@@ -15,6 +15,7 @@ pub struct Campaign {
     pub name: String,
     pub session_count: u32,
     pub note_count: u32,
+    pub character_count: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -43,7 +44,8 @@ impl Catalogue {
         let mut stmt = self.conn.prepare(
             "SELECT id, name,
                     (SELECT COUNT(*) FROM sessions WHERE campaign_id = campaigns.id),
-                    (SELECT COUNT(*) FROM notes WHERE campaign_id = campaigns.id)
+                    (SELECT COUNT(*) FROM notes WHERE campaign_id = campaigns.id),
+                    (SELECT COUNT(*) FROM characters WHERE campaign_id = campaigns.id)
              FROM campaigns
              ORDER BY name COLLATE NOCASE, id",
         )?;
@@ -54,6 +56,7 @@ impl Catalogue {
                     name: row.get(1)?,
                     session_count: row.get(2)?,
                     note_count: row.get(3)?,
+                    character_count: row.get(4)?,
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;
@@ -77,7 +80,7 @@ impl Catalogue {
         found(changed, Error::CampaignNotFound(id))
     }
 
-    /// Deletes a campaign with its sessions and notes.
+    /// Deletes a campaign with its sessions, notes, characters and encounter.
     pub fn delete_campaign(&self, id: i64) -> Result<()> {
         let deleted = self
             .conn
@@ -246,7 +249,7 @@ mod tests {
         let cat = Catalogue::open_in_memory().unwrap();
         let campaign = cat.create_campaign("c").unwrap();
         let session = cat.create_session(campaign, &day(1, "2026-12-01")).unwrap();
-        let note = cat.create_note(campaign, Some(session), 1).unwrap();
+        let note = cat.create_note(campaign, Some(session), None, 1).unwrap();
         cat.delete_session(session).unwrap();
         assert!(cat.sessions(campaign).unwrap().is_empty());
         let notes = cat.notes(&NoteQuery::campaign(campaign)).unwrap();
@@ -258,27 +261,29 @@ mod tests {
     }
 
     #[test]
-    fn deleting_a_campaign_takes_its_sessions_and_notes_only() {
+    fn deleting_a_campaign_takes_everything_in_it_and_nothing_else() {
         let cat = Catalogue::open_in_memory().unwrap();
         let doomed = cat.create_campaign("doomed").unwrap();
         let kept = cat.create_campaign("kept").unwrap();
         for campaign in [doomed, kept] {
             let session = cat.create_session(campaign, &day(1, "2026-12-01")).unwrap();
-            cat.create_note(campaign, Some(session), 1).unwrap();
-            cat.create_note(campaign, None, 1).unwrap();
+            cat.create_note(campaign, Some(session), None, 1).unwrap();
+            cat.create_note(campaign, None, None, 1).unwrap();
+            cat.create_character(campaign, &Default::default()).unwrap();
         }
-        let counts = |c: &Campaign| (c.session_count, c.note_count);
-        assert_eq!(counts(&cat.campaigns().unwrap()[0]), (1, 2));
+        let counts = |c: &Campaign| (c.session_count, c.note_count, c.character_count);
+        assert_eq!(counts(&cat.campaigns().unwrap()[0]), (1, 2, 1));
 
         cat.delete_campaign(doomed).unwrap();
         let left = cat.campaigns().unwrap();
         assert_eq!(left.len(), 1);
-        assert_eq!((left[0].id, counts(&left[0])), (kept, (1, 2)));
+        assert_eq!((left[0].id, counts(&left[0])), (kept, (1, 2, 1)));
         let orphans: i64 = cat
             .conn
             .query_row(
                 "SELECT (SELECT COUNT(*) FROM notes WHERE campaign_id = ?1)
-                      + (SELECT COUNT(*) FROM sessions WHERE campaign_id = ?1)",
+                      + (SELECT COUNT(*) FROM sessions WHERE campaign_id = ?1)
+                      + (SELECT COUNT(*) FROM characters WHERE campaign_id = ?1)",
                 params![doomed],
                 |row| row.get(0),
             )

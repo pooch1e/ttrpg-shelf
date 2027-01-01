@@ -39,7 +39,10 @@ fn an_exchange_comes_back_as_it_went_in() {
         .add_exchange(campaign, exchange("Who?"), 1)
         .unwrap();
     assert_ne!(added.id, 0);
-    assert_eq!(catalogue.chat(campaign).unwrap(), [added.clone()]);
+    assert_eq!(
+        catalogue.chat(campaign).unwrap(),
+        std::slice::from_ref(&added)
+    );
     assert_eq!(Exchange { id: 0, ..added }, exchange("Who?"));
 }
 

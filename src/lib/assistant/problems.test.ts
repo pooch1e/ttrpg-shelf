@@ -44,6 +44,13 @@ describe("describeProblem", () => {
     });
   });
 
+  it("says when the provider declined", () => {
+    expect(describeProblem({ kind: "declined" }, claude)).toEqual({
+      text: "Claude declined to write this. Different wording may help.",
+      remedy: null,
+    });
+  });
+
   it("passes on what the keychain or provider said", () => {
     expect(describeProblem({ kind: "keychain", detail: "locked" }, claude)).toEqual({
       text: "The keychain couldn't be used: locked",
@@ -51,6 +58,13 @@ describe("describeProblem", () => {
     });
     expect(describeProblem({ kind: "other", detail: "model: x" }, claude)).toEqual({
       text: "Claude couldn't do that: model: x",
+      remedy: "retry",
+    });
+  });
+
+  it("doesn't blame the provider for an error inside Shelf", () => {
+    expect(describeProblem({ kind: "shelf", detail: "no campaign with id 7" }, claude)).toEqual({
+      text: "no campaign with id 7",
       remedy: "retry",
     });
   });

@@ -4,17 +4,20 @@
 
 pub mod campaigns;
 pub mod characters;
+pub mod chat;
 pub mod collections;
 pub mod library;
 pub mod notes;
 pub mod providers;
 pub mod reading;
+pub mod recaps;
 pub mod tags;
 
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
+use shelf_assistant::Problem;
 use shelf_core::Catalogue;
 use tauri::State;
 
@@ -32,6 +35,13 @@ pub struct CommandError(String);
 impl<E: std::fmt::Display> From<E> for CommandError {
     fn from(error: E) -> Self {
         CommandError(error.to_string())
+    }
+}
+
+/// Lets a command that asks the assistant fail in the database too.
+impl From<CommandError> for Problem {
+    fn from(error: CommandError) -> Self {
+        Problem::Shelf(error.0)
     }
 }
 

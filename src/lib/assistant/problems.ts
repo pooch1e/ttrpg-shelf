@@ -29,6 +29,10 @@ export function describeProblem(failure: unknown, { name }: Pick<Provider, "name
       return { text: `${name} is too busy to answer right now.`, remedy: "retry" };
     case "tooLong":
       return { text: `That's more text than ${name} can take at once.`, remedy: null };
+    case "declined":
+      return { text: `${name} declined to write this. Different wording may help.`, remedy: null };
+    case "shelf":
+      return { text: failure.detail, remedy: "retry" };
     case "keychain":
       return { text: `The keychain couldn't be used: ${failure.detail}`, remedy: "retry" };
     case "other":

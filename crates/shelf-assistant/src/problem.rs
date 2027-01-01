@@ -4,6 +4,7 @@
 use anthropic::error::{ErrorCode, StreamError};
 use anthropic::{ApiErrorKind, CallError};
 use serde::Serialize;
+use shelf_core::assistant::TooLong;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Serialize)]
 #[serde(tag = "kind", content = "detail", rename_all = "camelCase")]
@@ -20,10 +21,28 @@ pub enum Problem {
     Busy,
     #[error("there's too much text for one request")]
     TooLong,
+    #[error("the provider declined to write this")]
+    Declined,
     #[error("the keychain refused: {0}")]
     Keychain(String),
+    /// Something inside Shelf, such as the database.
+    #[error("{0}")]
+    Shelf(String),
+    /// Whatever else the provider said.
     #[error("{0}")]
     Other(String),
+}
+
+impl From<shelf_core::Error> for Problem {
+    fn from(error: shelf_core::Error) -> Self {
+        Self::Shelf(error.to_string())
+    }
+}
+
+impl From<TooLong> for Problem {
+    fn from(_: TooLong) -> Self {
+        Self::TooLong
+    }
 }
 
 impl From<CallError> for Problem {

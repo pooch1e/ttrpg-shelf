@@ -19,6 +19,14 @@ pub use sources::Sources;
 
 use serde::{Deserialize, Serialize};
 
+/// The most tokens in one question, by our own guess. Claude's cheapest model
+/// costs five times as much once a request passes 100,000.
+pub const CHAT_LIMIT: usize = 90_000;
+
+/// The most tokens in one recap. Every model offered takes a million, and this
+/// leaves room for the guess to be wrong.
+pub const RECAP_LIMIT: usize = 600_000;
+
 /// Everything to send with one request, in the order it's sent.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Prompt {

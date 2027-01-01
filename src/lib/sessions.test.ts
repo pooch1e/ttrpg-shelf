@@ -10,7 +10,7 @@ import { nextSession, sessionLabel } from "./sessions";
 // anything loads, because date formats keep the zone they were made in.
 vi.hoisted(() => vi.stubEnv("TZ", "America/Los_Angeles"));
 
-const session = (number: number): Session => ({ id: number, campaignId: 1, number, date: "2026-12-08", title: "" });
+const session = (number: number): Session => ({ id: number, campaignId: 1, number, date: "2026-12-08", title: "", hasRecapMaterial: false });
 
 describe("sessionLabel", () => {
   it("includes the title only when there is one", () => {

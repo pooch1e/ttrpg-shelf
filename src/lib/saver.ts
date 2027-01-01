@@ -5,40 +5,40 @@
  * save carries on if its editor closes, so nothing typed is lost.
  */
 
-const running = new Set<Promise<void>>();
+const runningSaves = new Set<Promise<void>>();
 
-/** `onresult` gets the error when a save fails, and null when one works. */
-export function createSaver<T>(
-  save: (value: T) => Promise<unknown>,
-  onresult: (error: unknown) => void,
-): (value: T) => void {
-  let waiting: { value: T } | null = null;
-  let busy = false;
+/** `onresult` gets what went wrong when a save fails, and null when one works. */
+export function createSaver<Value>(
+  save: (value: Value) => Promise<unknown>,
+  onresult: (problem: unknown) => void,
+): (value: Value) => void {
+  let waiting: { value: Value } | null = null;
+  let isSaving = false;
 
-  async function drain() {
+  async function saveUntilNoneWaiting() {
     while (waiting) {
       const { value } = waiting;
       waiting = null;
       try {
         await save(value);
         onresult(null);
-      } catch (err) {
-        onresult(err);
+      } catch (problem) {
+        onresult(problem);
       }
     }
-    busy = false;
+    isSaving = false;
   }
 
   return (value) => {
     waiting = { value };
-    if (busy) return;
-    busy = true;
-    const run = drain().finally(() => running.delete(run));
-    running.add(run);
+    if (isSaving) return;
+    isSaving = true;
+    const thisRun = saveUntilNoneWaiting().finally(() => runningSaves.delete(thisRun));
+    runningSaves.add(thisRun);
   };
 }
 
 /** Wait for this before loading anything a saver writes, or the load can miss the last edit. */
 export async function savesFinished() {
-  while (running.size > 0) await Promise.all(running);
+  while (runningSaves.size > 0) await Promise.all(runningSaves);
 }

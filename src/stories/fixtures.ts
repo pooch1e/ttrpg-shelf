@@ -72,11 +72,11 @@ export const notes: Note[] = [
   ["Ilse the lamplighter", "Talks to her lantern. It answers.\n\n- Wants: oil from the low moon\n- Fears: the tide bell", 2],
   ["House rules", "- Torches last one hour at the table\n- Everyone gets one reroll a night", null],
   ["", "", 1],
-].map(([title, body, sessionId], i) => ({
-  id: i + 1,
+].map(([title, body, sessionId], index) => ({
+  id: index + 1,
   campaignId: 1,
   title: title as string,
   body: body as string,
   sessionId: sessionId as number | null,
-  updatedAt: START - i * DAY,
+  updatedAt: START - index * DAY,
 }));

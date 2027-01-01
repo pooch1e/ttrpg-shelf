@@ -23,7 +23,7 @@ function loadChoice(): number | null {
 
 /** The chosen campaign, or the first one if that's gone. Undefined when there are none. */
 export function activeCampaign(): Campaign | undefined {
-  return campaigns.list.find((c) => c.id === campaigns.chosenId) ?? campaigns.list[0];
+  return campaigns.list.find((campaign) => campaign.id === campaigns.chosenId) ?? campaigns.list[0];
 }
 
 export async function loadCampaigns() {

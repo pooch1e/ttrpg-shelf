@@ -12,11 +12,11 @@ export function sessionLabel({ number, date, title }: SessionDetails): string {
 
 /** One after the highest number so far, played today. */
 export function nextSession(sessions: Session[], today = new Date()): SessionDetails {
-  const pad = (n: number) => String(n).padStart(2, "0");
+  const twoDigits = (value: number) => String(value).padStart(2, "0");
   return {
-    number: Math.max(0, ...sessions.map((s) => s.number)) + 1,
+    number: Math.max(0, ...sessions.map((session) => session.number)) + 1,
     // Not toISOString, which gives the date in UTC and so can be a day out.
-    date: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`,
+    date: `${today.getFullYear()}-${twoDigits(today.getMonth() + 1)}-${twoDigits(today.getDate())}`,
     title: "",
   };
 }

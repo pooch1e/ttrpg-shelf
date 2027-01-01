@@ -55,6 +55,8 @@ Add-ons such as the dice roller are modules. To add one, write its content as a 
 
 The Add-ons screen lists every module with a switch. A module is on by default; set `startsOff` if it needs setting up first. Give it a `settings` component to show its settings there, which also works while the module is off. Modules' buttons sit to the left of the Add-ons and theme buttons, so those two don't move when a module is turned on or off.
 
+An editor in the sheet uses `EditorFrame`, which shows problems at the bottom. There they don't push down the text being typed, and they stay in view while a long editor scrolls.
+
 ## Sources
 
 - **Obsidian 1.15.1:** `app.css`, read from the installed app (SHA-256 `1bca212a…4895`), and the [developer docs](https://docs.obsidian.md/Reference/CSS+variables/CSS+variables).

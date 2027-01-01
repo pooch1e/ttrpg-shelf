@@ -4,14 +4,15 @@
   sessions, or be deleted.
 -->
 <script lang="ts">
-  import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import Trash from "@lucide/svelte/icons/trash";
-  import { confirm } from "@tauri-apps/plugin-dialog";
   import { onMount, untrack } from "svelte";
-  import { deleteNote, errorMessage, moveNote, updateNote, type Note, type Session } from "#lib/api.ts";
-  import { createSaver, savesFinished } from "#lib/saver.ts";
+  import { createActionRunner } from "#lib/actions.svelte.ts";
+  import { deleteNote, moveNote, updateNote, type Note, type Session } from "#lib/api.ts";
+  import { createAutosave } from "#lib/autosave.svelte.ts";
+  import EditorFrame from "#lib/components/EditorFrame.svelte";
+  import { confirmDelete } from "#lib/confirm-delete.ts";
   import { sessionLabel } from "#lib/sessions.ts";
-  import { Button, Callout, IconButton, Select, TextArea, TextField } from "#lib/ui/index.ts";
+  import { IconButton, Select, TextArea, TextField } from "#lib/ui/index.ts";
 
   interface Props {
     note: Note;
@@ -27,81 +28,62 @@
   let title = $state(untrack(() => note.title));
   let body = $state(untrack(() => note.body));
   let sessionId = $state(untrack(() => note.sessionId));
-  let error = $state<string | null>(null);
-  let saveError = $state<string | null>(null);
-  let titleEl = $state<HTMLInputElement>();
-  let bodyEl = $state<HTMLTextAreaElement>();
+  let titleInput = $state<HTMLInputElement>();
+  let bodyInput = $state<HTMLTextAreaElement>();
 
-  const save = createSaver(
+  const actions = createActionRunner();
+  const autosave = createAutosave(
     (text: { title: string; body: string }) => updateNote(id, text.title, text.body),
-    (err) => (saveError = err === null ? null : `This note isn't saved: ${errorMessage(err)}`),
+    "This note isn't saved",
   );
-  const onedit = () => save({ title, body });
+  const saveText = () => autosave.save({ title, body });
 
-  async function move(value: string) {
-    const previous = sessionId;
-    sessionId = value ? Number(value) : null;
-    error = null;
-    try {
-      await moveNote(id, sessionId);
-    } catch (err) {
-      sessionId = previous;
-      error = errorMessage(err);
-    }
-  }
+  const moveToSession = (chosenId: number | null) =>
+    actions.run(async () => {
+      const previousId = sessionId;
+      sessionId = chosenId;
+      try {
+        await moveNote(id, chosenId);
+      } catch (failure) {
+        sessionId = previousId;
+        throw failure;
+      }
+    });
 
-  async function remove() {
-    try {
-      const message = `Delete “${title || "Untitled note"}”? This can't be undone.`;
-      if (!(await confirm(message, { title: "Delete note", kind: "warning", okLabel: "Delete" }))) return;
-      await savesFinished();
+  const remove = () =>
+    actions.run(async () => {
+      if (!(await confirmDelete("note", `Delete “${title || "Untitled note"}”? This can't be undone.`))) return;
+      // A save that's still running would land on a note that's gone.
+      await autosave.finish();
       await deleteNote(id);
       onclose();
-    } catch (err) {
-      error = errorMessage(err);
-    }
-  }
+    });
 
   async function close() {
-    if (saveError) onedit();
-    await savesFinished();
     // Closing would throw away text that still can't be saved.
-    if (!saveError) onclose();
+    if (await autosave.finish()) onclose();
   }
 
-  onMount(() => (title || body ? bodyEl : titleEl)?.focus());
+  onMount(() => (title || body ? bodyInput : titleInput)?.focus());
 </script>
 
-<div class="editor">
-  <div class="bar">
-    <Button variant="ghost" icon={ArrowLeft} onclick={close}>Back</Button>
-    <IconButton icon={Trash} label="Delete note" onclick={remove} />
-  </div>
-  {#if saveError ?? error}<Callout alert>{saveError ?? error}</Callout>{/if}
-  <TextField label="Note title" placeholder="Title" bind:value={title} bind:element={titleEl} oninput={onedit} />
+<EditorFrame problem={autosave.error ?? actions.error} onback={close}>
+  {#snippet tools()}<IconButton icon={Trash} label="Delete note" onclick={remove} />{/snippet}
+  <TextField label="Note title" placeholder="Title" bind:value={title} bind:element={titleInput} oninput={saveText} />
   <Select
     label="Belongs to"
     options={[
       { value: "", label: "Whole campaign" },
-      ...sessions.map((s) => ({ value: String(s.id), label: sessionLabel(s) })),
+      ...sessions.map((session) => ({ value: String(session.id), label: sessionLabel(session) })),
     ]}
-    bind:value={() => String(sessionId ?? ""), move}
+    bind:value={() => String(sessionId ?? ""), (value) => moveToSession(Number(value) || null)}
   />
-  <TextArea label="Note" placeholder="Write in Markdown" fill bind:value={body} bind:element={bodyEl} oninput={onedit} />
-</div>
-
-<style>
-  .editor {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-left: calc(-1 * var(--space-2));
-  }
-</style>
+  <TextArea
+    label="Note"
+    placeholder="Write in Markdown"
+    fill
+    bind:value={body}
+    bind:element={bodyInput}
+    oninput={saveText}
+  />
+</EditorFrame>

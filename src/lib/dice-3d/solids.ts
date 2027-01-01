@@ -36,13 +36,13 @@ const cycle = ([x, y, z]: Vec3): Vec3[] => [
   [z, x, y],
 ];
 
-const AXES = SIGNS.flatMap((s) => cycle([s, 0, 0]));
+const AXES = SIGNS.flatMap((sign) => cycle([sign, 0, 0]));
 const CUBE = SIGNS.flatMap((x) => SIGNS.flatMap((y) => SIGNS.map((z): Vec3 => [x, y, z])));
 const TETRAHEDRON = CUBE.filter(([x, y, z]) => x * y * z > 0);
-const ICOSAHEDRON = SIGNS.flatMap((a) => SIGNS.flatMap((b) => cycle([0, a, b * GOLDEN])));
+const ICOSAHEDRON = SIGNS.flatMap((y) => SIGNS.flatMap((z) => cycle([0, y, z * GOLDEN])));
 const DODECAHEDRON = [
   ...CUBE,
-  ...SIGNS.flatMap((a) => SIGNS.flatMap((b) => cycle([0, a * GOLDEN, b / GOLDEN]))),
+  ...SIGNS.flatMap((y) => SIGNS.flatMap((z) => cycle([0, y * GOLDEN, z / GOLDEN]))),
 ];
 
 // A d10's kites are only flat when its zigzag belt is this high.
@@ -71,24 +71,26 @@ function solid(
   { numeral, lean, upTo = "corner" }: Omit<Shape, "faces"> & { upTo?: "corner" | "edge" },
 ): Shape {
   const radius = Math.max(...points.map(length));
-  const vertices = points.map((p) => scale(p, 1 / radius));
+  const vertices = points.map((point) => scale(point, 1 / radius));
   const normals = directions.map(normalise);
   const values = numberFaces(normals);
 
-  const faces = normals.map((normal, i): Face => {
-    const reach = Math.max(...vertices.map((v) => dot(v, normal)));
-    const corners = vertices.filter((v) => dot(v, normal) > reach - 1e-6);
+  const faces = normals.map((normal, index): Face => {
+    const reach = Math.max(...vertices.map((vertex) => dot(vertex, normal)));
+    const corners = vertices.filter((vertex) => dot(vertex, normal) > reach - 1e-6);
     const centre = mean(corners);
     const start = normalise(subtract(corners[0], centre));
     const side = cross(normal, start);
-    const turn = (v: Vec3) => Math.atan2(dot(subtract(v, centre), side), dot(subtract(v, centre), start));
-    corners.sort((a, b) => turn(a) - turn(b));
+    const angleOf = (corner: Vec3) => {
+      const outwards = subtract(corner, centre);
+      return Math.atan2(dot(outwards, side), dot(outwards, start));
+    };
+    corners.sort((first, second) => angleOf(first) - angleOf(second));
 
-    const furthest = corners.reduce((a, b) =>
-      length(subtract(b, centre)) > length(subtract(a, centre)) + 1e-6 ? b : a,
-    );
+    const distance = (corner: Vec3) => length(subtract(corner, centre));
+    const furthest = corners.reduce((best, corner) => (distance(corner) > distance(best) + 1e-6 ? corner : best));
     const top = upTo === "edge" ? mean(corners.slice(0, 2)) : furthest;
-    return { vertices: corners, normal, centre, up: normalise(subtract(top, centre)), value: values[i] };
+    return { vertices: corners, normal, centre, up: normalise(subtract(top, centre)), value: values[index] };
   });
   return { faces, numeral, lean };
 }
@@ -96,22 +98,22 @@ function solid(
 function numberFaces(normals: Vec3[]): number[] {
   const values: number[] = Array(normals.length).fill(0);
   let next = 1;
-  normals.forEach((normal, i) => {
-    if (values[i]) return;
-    const opposite = normals.findIndex((n) => dot(n, normal) < -1 + 1e-6);
+  normals.forEach((normal, index) => {
+    if (values[index]) return;
+    const opposite = normals.findIndex((other) => dot(other, normal) < -1 + 1e-6);
     const low = next++;
     if (opposite === -1) {
-      values[i] = low;
+      values[index] = low;
       return;
     }
     const high = normals.length + 1 - low;
-    [values[i], values[opposite]] = low % 2 ? [low, high] : [high, low];
+    [values[index], values[opposite]] = low % 2 ? [low, high] : [high, low];
   });
   return values;
 }
 
 export const SHAPES: Record<number, Shape> = {
-  4: solid(TETRAHEDRON, TETRAHEDRON.map((v) => scale(v, -1)), {
+  4: solid(TETRAHEDRON, TETRAHEDRON.map((corner) => scale(corner, -1)), {
     numeral: 0.62,
     lean: -34,
   }),
@@ -123,7 +125,7 @@ export const SHAPES: Record<number, Shape> = {
 };
 
 /** The same face after moving every point and direction on it. */
-export function mapFace(face: Face, turn: (v: Vec3) => Vec3): Face {
+export function mapFace(face: Face, turn: (point: Vec3) => Vec3): Face {
   return {
     value: face.value,
     vertices: face.vertices.map(turn),

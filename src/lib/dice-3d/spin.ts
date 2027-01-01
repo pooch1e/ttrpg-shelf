@@ -33,6 +33,7 @@ export function spinLeft(progress: number): number {
 /** The die's faces with `left` of its spin still to go. */
 export function facesAt(die: TrayDie, { turns }: Throw, left: number): Face[] {
   if (left === 0) return die.faces;
-  const turn = (v: Vec3) => turns.reduce((point, { axis, angle }) => rotate(point, axis, -left * angle), v);
+  const turn = (start: Vec3) =>
+    turns.reduce((point, { axis, angle }) => rotate(point, axis, -left * angle), start);
   return die.faces.map((face) => mapFace(face, turn));
 }

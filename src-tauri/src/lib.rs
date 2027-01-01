@@ -48,6 +48,19 @@ pub fn run() {
             commands::open_book,
             commands::set_last_page,
             commands::read_book_range,
+            commands::list_campaigns,
+            commands::create_campaign,
+            commands::rename_campaign,
+            commands::delete_campaign,
+            commands::list_sessions,
+            commands::create_session,
+            commands::update_session,
+            commands::delete_session,
+            commands::list_notes,
+            commands::create_note,
+            commands::update_note,
+            commands::move_note,
+            commands::delete_note,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

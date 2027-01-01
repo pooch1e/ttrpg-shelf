@@ -1,13 +1,17 @@
 //! Tauri commands — the IPC surface the Svelte UI calls with `invoke()`:
 //! managing library roots, rescanning, querying books, tags and collections,
-//! saving reading progress, and serving byte ranges of a book to pdf.js.
+//! saving reading progress, serving byte ranges of a book to pdf.js, and
+//! keeping campaigns, sessions and notes.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
-use shelf_core::{Book, BookQuery, Catalogue, Collection, Root, ScanReport, Tag, TagRef, storage};
+use shelf_core::{
+    Book, BookQuery, Campaign, Catalogue, Collection, Note, NoteQuery, Root, ScanReport, Session,
+    SessionDetails, Tag, TagRef, storage,
+};
 use tauri::{AppHandle, Manager, State, ipc::Response};
 
 /// Two connections to the same database. Rescans run on their own so a long
@@ -192,4 +196,79 @@ pub async fn read_book_range(
         Ok(Response::new(bytes))
     })
     .await?
+}
+
+#[tauri::command]
+pub fn list_campaigns(state: State<AppState>) -> CmdResult<Vec<Campaign>> {
+    Ok(catalogue(&state)?.campaigns()?)
+}
+
+#[tauri::command]
+pub fn create_campaign(state: State<AppState>, name: String) -> CmdResult<i64> {
+    Ok(catalogue(&state)?.create_campaign(&name)?)
+}
+
+#[tauri::command]
+pub fn rename_campaign(state: State<AppState>, id: i64, name: String) -> CmdResult<()> {
+    Ok(catalogue(&state)?.rename_campaign(id, &name)?)
+}
+
+#[tauri::command]
+pub fn delete_campaign(state: State<AppState>, id: i64) -> CmdResult<()> {
+    Ok(catalogue(&state)?.delete_campaign(id)?)
+}
+
+#[tauri::command]
+pub fn list_sessions(state: State<AppState>, campaign_id: i64) -> CmdResult<Vec<Session>> {
+    Ok(catalogue(&state)?.sessions(campaign_id)?)
+}
+
+#[tauri::command]
+pub fn create_session(
+    state: State<AppState>,
+    campaign_id: i64,
+    details: SessionDetails,
+) -> CmdResult<i64> {
+    Ok(catalogue(&state)?.create_session(campaign_id, &details)?)
+}
+
+#[tauri::command]
+pub fn update_session(state: State<AppState>, id: i64, details: SessionDetails) -> CmdResult<()> {
+    Ok(catalogue(&state)?.update_session(id, &details)?)
+}
+
+#[tauri::command]
+pub fn delete_session(state: State<AppState>, id: i64) -> CmdResult<()> {
+    Ok(catalogue(&state)?.delete_session(id)?)
+}
+
+#[tauri::command]
+pub fn list_notes(state: State<AppState>, query: NoteQuery) -> CmdResult<Vec<Note>> {
+    Ok(catalogue(&state)?.notes(&query)?)
+}
+
+#[tauri::command]
+pub fn create_note(
+    state: State<AppState>,
+    campaign_id: i64,
+    session_id: Option<i64>,
+) -> CmdResult<Note> {
+    Ok(catalogue(&state)?.create_note(campaign_id, session_id, now())?)
+}
+
+/// Called on every keystroke, so it runs off the main thread: a rescan holding
+/// the database mustn't make typing stutter.
+#[tauri::command(async)]
+pub fn update_note(state: State<AppState>, id: i64, title: String, body: String) -> CmdResult<()> {
+    Ok(catalogue(&state)?.update_note(id, &title, &body, now())?)
+}
+
+#[tauri::command]
+pub fn move_note(state: State<AppState>, id: i64, session_id: Option<i64>) -> CmdResult<()> {
+    Ok(catalogue(&state)?.move_note(id, session_id)?)
+}
+
+#[tauri::command]
+pub fn delete_note(state: State<AppState>, id: i64) -> CmdResult<()> {
+    Ok(catalogue(&state)?.delete_note(id)?)
 }

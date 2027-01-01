@@ -1,14 +1,18 @@
 //! Catalogue — the SQLite store of library roots and books, plus the rescan
 //! that reconciles it with what's on disk. Books are keyed by `file_id`, so a
 //! renamed or moved file keeps its reading state, and a file that disappears
-//! is marked missing rather than deleted. Tags, collections and book queries
-//! live in the submodules.
+//! is marked missing rather than deleted. Tags, collections, book queries,
+//! campaigns and notes live in the submodules.
 
+mod campaigns;
 mod collections;
+mod notes;
 mod query;
 mod tags;
 
+pub use campaigns::{Campaign, Session, SessionDetails};
 pub use collections::Collection;
+pub use notes::{Note, NoteQuery};
 pub use query::{BookQuery, TagMode};
 pub use tags::{Tag, TagRef};
 
@@ -42,6 +46,14 @@ pub enum Error {
     TagNameTaken(String),
     #[error("a collection can't be moved inside itself")]
     CollectionCycle,
+    #[error("no campaign with id {0}")]
+    CampaignNotFound(i64),
+    #[error("no session with id {0}")]
+    SessionNotFound(i64),
+    #[error("no note with id {0}")]
+    NoteNotFound(i64),
+    #[error("a session needs a real date")]
+    InvalidDate,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -93,6 +105,30 @@ const MIGRATIONS: &[M<'static>] = &[
     );
     CREATE INDEX book_collections_collection ON book_collections(collection_id);
     ALTER TABLE roots ADD COLUMN tree_built_at INTEGER;",
+    ),
+    M::up(
+        "CREATE TABLE campaigns (
+        id   INTEGER PRIMARY KEY,
+        name TEXT    NOT NULL
+    );
+    CREATE TABLE sessions (
+        id          INTEGER PRIMARY KEY,
+        campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        number      INTEGER NOT NULL,
+        date        TEXT    NOT NULL,
+        title       TEXT    NOT NULL
+    );
+    CREATE INDEX sessions_campaign ON sessions(campaign_id);
+    CREATE TABLE notes (
+        id          INTEGER PRIMARY KEY,
+        campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        session_id  INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
+        title       TEXT    NOT NULL,
+        body        TEXT    NOT NULL,
+        updated_at  INTEGER NOT NULL
+    );
+    CREATE INDEX notes_campaign ON notes(campaign_id, updated_at);
+    CREATE INDEX notes_session ON notes(session_id);",
     ),
 ];
 
@@ -722,6 +758,32 @@ mod tests {
             ("Old Book", Some(12))
         );
         assert!(book.tags.is_empty());
+    }
+
+    #[test]
+    fn upgrading_a_slice_2_database_keeps_its_tags_and_collections() {
+        let dir = TempDir::new().unwrap();
+        let db = dir.path().join("shelf.db");
+        {
+            let mut conn = Connection::open(&db).unwrap();
+            Migrations::from_slice(&MIGRATIONS[..2])
+                .to_latest(&mut conn)
+                .unwrap();
+            conn.execute_batch(
+                "INSERT INTO books (id, path, title, size, mtime, added_at)
+                     VALUES ('abc', '/x.pdf', 'Old Book', 1, 1, 1);
+                 INSERT INTO tags (id, name) VALUES (1, 'horror');
+                 INSERT INTO book_tags VALUES ('abc', 1);
+                 INSERT INTO collections (id, name) VALUES (7, 'Shelf');
+                 INSERT INTO book_collections VALUES ('abc', 7);",
+            )
+            .unwrap();
+        }
+        let cat = Catalogue::open(&db).unwrap();
+        let book = cat.book("abc").unwrap();
+        assert_eq!(book.tags[0].name, "horror");
+        assert_eq!(book.collection_ids, [7]);
+        assert!(cat.campaigns().unwrap().is_empty());
     }
 
     #[test]

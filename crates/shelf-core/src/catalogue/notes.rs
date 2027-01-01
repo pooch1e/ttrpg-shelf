@@ -53,7 +53,7 @@ impl Catalogue {
             .text
             .as_deref()
             .map(str::trim)
-            .filter(|t| !t.is_empty())
+            .filter(|text| !text.is_empty())
         {
             // The newline keeps a match from spanning the title and the body.
             sql.push_str(" AND instr(lower(title || char(10) || body), lower(?)) > 0");

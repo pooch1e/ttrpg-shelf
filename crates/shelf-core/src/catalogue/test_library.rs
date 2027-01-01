@@ -7,32 +7,32 @@ use tempfile::TempDir;
 
 use super::{BookQuery, Catalogue, SortKey};
 
-pub struct Fixture {
+pub struct TestLibrary {
     pub dir: TempDir,
-    pub cat: Catalogue,
+    pub catalogue: Catalogue,
 }
 
-impl Fixture {
+impl TestLibrary {
     pub fn new() -> Self {
         let dir = TempDir::new().unwrap();
-        let cat = Catalogue::open_in_memory().unwrap();
-        cat.add_root(dir.path(), 0).unwrap();
-        Self { dir, cat }
+        let catalogue = Catalogue::open_in_memory().unwrap();
+        catalogue.add_root(dir.path(), 0).unwrap();
+        Self { dir, catalogue }
     }
 
-    pub fn write(&self, rel: &str, bytes: &[u8]) -> PathBuf {
-        let path = self.dir.path().join(rel);
+    pub fn write(&self, relative_path: &str, bytes: &[u8]) -> PathBuf {
+        let path = self.dir.path().join(relative_path);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(&path, bytes).unwrap();
         path
     }
 
     pub fn titles(&self, sort: SortKey) -> Vec<String> {
-        self.cat
+        self.catalogue
             .books(&BookQuery::sorted(sort))
             .unwrap()
             .into_iter()
-            .map(|b| b.title)
+            .map(|book| book.title)
             .collect()
     }
 }

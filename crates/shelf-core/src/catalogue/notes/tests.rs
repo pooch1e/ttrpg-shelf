@@ -1,50 +1,63 @@
 //! Tests for notes: their order, filters, moves and deletion.
 
-use crate::catalogue::{Catalogue, Error, NoteQuery, SessionDetails};
+use crate::catalogue::test_records::session_on;
+use crate::catalogue::{Catalogue, Error, NoteQuery};
 
-fn campaign_with_session(cat: &Catalogue) -> (i64, i64) {
-    let campaign = cat.create_campaign("c").unwrap();
-    let details = SessionDetails {
-        number: 1,
-        date: "2026-12-01".into(),
-        title: String::new(),
-    };
-    (campaign, cat.create_session(campaign, &details).unwrap())
+fn campaign_with_session(catalogue: &Catalogue) -> (i64, i64) {
+    let campaign = catalogue.create_campaign("c").unwrap();
+    let session = catalogue
+        .create_session(campaign, &session_on(1, "2026-12-01"))
+        .unwrap();
+    (campaign, session)
 }
 
-fn ids(cat: &Catalogue, query: &NoteQuery) -> Vec<i64> {
-    cat.notes(query)
+fn ids(catalogue: &Catalogue, query: &NoteQuery) -> Vec<i64> {
+    catalogue
+        .notes(query)
         .unwrap()
         .into_iter()
-        .map(|n| n.id)
+        .map(|note| note.id)
         .collect()
 }
 
 #[test]
 fn lists_newest_edit_first() {
-    let cat = Catalogue::open_in_memory().unwrap();
-    let campaign = cat.create_campaign("c").unwrap();
-    let a = cat.create_note(campaign, None, 1).unwrap().id;
-    let b = cat.create_note(campaign, None, 2).unwrap().id;
-    assert_eq!(ids(&cat, &NoteQuery::campaign(campaign)), [b, a]);
-    cat.update_note(a, "Title", "Body", 3).unwrap();
-    assert_eq!(ids(&cat, &NoteQuery::campaign(campaign)), [a, b]);
-    let note = cat.note(a).unwrap();
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    let campaign = catalogue.create_campaign("c").unwrap();
+    let older = catalogue.create_note(campaign, None, 1).unwrap().id;
+    let newer = catalogue.create_note(campaign, None, 2).unwrap().id;
+    assert_eq!(
+        ids(&catalogue, &NoteQuery::campaign(campaign)),
+        [newer, older]
+    );
+    catalogue.update_note(older, "Title", "Body", 3).unwrap();
+    assert_eq!(
+        ids(&catalogue, &NoteQuery::campaign(campaign)),
+        [older, newer]
+    );
+    let note = catalogue.note(older).unwrap();
     assert_eq!((note.title.as_str(), note.body.as_str()), ("Title", "Body"));
 }
 
 #[test]
 fn filters_by_session_and_by_text_in_title_or_body() {
-    let cat = Catalogue::open_in_memory().unwrap();
-    let (campaign, session) = campaign_with_session(&cat);
-    let a = cat.create_note(campaign, Some(session), 1).unwrap().id;
-    let b = cat.create_note(campaign, None, 2).unwrap().id;
-    cat.update_note(a, "The Vault", "100% gold", 1).unwrap();
-    cat.update_note(b, "Tavern", "Behind the vault", 2).unwrap();
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    let (campaign, session) = campaign_with_session(&catalogue);
+    let older = catalogue
+        .create_note(campaign, Some(session), 1)
+        .unwrap()
+        .id;
+    let newer = catalogue.create_note(campaign, None, 2).unwrap().id;
+    catalogue
+        .update_note(older, "The Vault", "100% gold", 1)
+        .unwrap();
+    catalogue
+        .update_note(newer, "Tavern", "Behind the vault", 2)
+        .unwrap();
 
     let search = |session, text: &str| {
         ids(
-            &cat,
+            &catalogue,
             &NoteQuery {
                 campaign,
                 session,
@@ -52,44 +65,44 @@ fn filters_by_session_and_by_text_in_title_or_body() {
             },
         )
     };
-    assert_eq!(search(None, " VAULT "), [b, a]);
-    assert_eq!(search(Some(session), "vault"), [a]);
-    // Not a wildcard, and no match across the title and body.
-    assert_eq!(search(None, "%"), [a]);
+    assert_eq!(search(None, " VAULT "), [newer, older]);
+    assert_eq!(search(Some(session), "vault"), [older]);
+    // Not older wildcard, and no match across the title and body.
+    assert_eq!(search(None, "%"), [older]);
     assert!(search(None, "vault100").is_empty());
-    assert_eq!(search(None, "  "), [b, a]);
+    assert_eq!(search(None, "  "), [newer, older]);
 }
 
 #[test]
 fn a_note_moves_only_within_its_campaign() {
-    let cat = Catalogue::open_in_memory().unwrap();
-    let (campaign, session) = campaign_with_session(&cat);
-    let (_, elsewhere) = campaign_with_session(&cat);
-    let note = cat.create_note(campaign, None, 1).unwrap().id;
-    cat.move_note(note, Some(session)).unwrap();
-    assert_eq!(cat.note(note).unwrap().session_id, Some(session));
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    let (campaign, session) = campaign_with_session(&catalogue);
+    let (_, elsewhere) = campaign_with_session(&catalogue);
+    let note = catalogue.create_note(campaign, None, 1).unwrap().id;
+    catalogue.move_note(note, Some(session)).unwrap();
+    assert_eq!(catalogue.note(note).unwrap().session_id, Some(session));
     assert!(matches!(
-        cat.move_note(note, Some(elsewhere)),
+        catalogue.move_note(note, Some(elsewhere)),
         Err(Error::SessionNotFound(_))
     ));
     assert!(matches!(
-        cat.create_note(campaign, Some(elsewhere), 1),
+        catalogue.create_note(campaign, Some(elsewhere), 1),
         Err(Error::SessionNotFound(_))
     ));
-    cat.move_note(note, None).unwrap();
-    assert_eq!(cat.note(note).unwrap().session_id, None);
+    catalogue.move_note(note, None).unwrap();
+    assert_eq!(catalogue.note(note).unwrap().session_id, None);
 }
 
 #[test]
 fn a_deleted_note_is_gone() {
-    let cat = Catalogue::open_in_memory().unwrap();
-    let campaign = cat.create_campaign("c").unwrap();
-    let note = cat.create_note(campaign, None, 1).unwrap().id;
-    cat.delete_note(note).unwrap();
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    let campaign = catalogue.create_campaign("c").unwrap();
+    let note = catalogue.create_note(campaign, None, 1).unwrap().id;
+    catalogue.delete_note(note).unwrap();
     for result in [
-        cat.delete_note(note),
-        cat.update_note(note, "", "", 1),
-        cat.move_note(note, None),
+        catalogue.delete_note(note),
+        catalogue.update_note(note, "", "", 1),
+        catalogue.move_note(note, None),
     ] {
         assert!(matches!(result, Err(Error::NoteNotFound(_))));
     }

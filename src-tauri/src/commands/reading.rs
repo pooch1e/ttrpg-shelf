@@ -13,9 +13,9 @@ const MAX_RANGE_BYTES: u32 = 16 * 1024 * 1024;
 /// Stamps the book as opened now and returns it, including its last page.
 #[tauri::command]
 pub fn open_book(state: State<AppState>, id: String) -> CommandResult<Book> {
-    let cat = catalogue(&state)?;
-    cat.mark_opened(&id, now())?;
-    Ok(cat.book(&id)?)
+    let catalogue = catalogue(&state)?;
+    catalogue.mark_opened(&id, now())?;
+    Ok(catalogue.book(&id)?)
 }
 
 #[tauri::command]

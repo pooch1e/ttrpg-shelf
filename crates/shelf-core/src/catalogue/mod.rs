@@ -17,6 +17,8 @@ mod sessions;
 mod tags;
 #[cfg(test)]
 mod test_library;
+#[cfg(test)]
+mod test_records;
 
 pub use books::{Book, SortKey};
 pub use campaigns::Campaign;

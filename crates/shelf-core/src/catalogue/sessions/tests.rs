@@ -1,70 +1,78 @@
-//! Tests for sessions: their order, dates, and what deleting one leaves behind.
+//! Tests for sessions: their order, dates, and what deleting first leaves behind.
 
+use crate::catalogue::test_records::session_on;
 use crate::catalogue::{Catalogue, Error, NoteQuery, SessionDetails};
-
-fn day(number: i64, date: &str) -> SessionDetails {
-    SessionDetails {
-        number,
-        date: date.into(),
-        title: String::new(),
-    }
-}
 
 #[test]
 fn sessions_list_latest_first_and_can_be_edited() {
-    let cat = Catalogue::open_in_memory().unwrap();
-    let campaign = cat.create_campaign("c").unwrap();
-    let one = cat.create_session(campaign, &day(1, "2026-12-01")).unwrap();
-    cat.create_session(campaign, &day(2, "2026-12-08")).unwrap();
-    cat.update_session(
-        one,
-        &SessionDetails {
-            number: 3,
-            date: "2026-12-15".into(),
-            title: " The vault ".into(),
-        },
-    )
-    .unwrap();
-    let all = cat.sessions(campaign).unwrap();
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    let campaign = catalogue.create_campaign("c").unwrap();
+    let first = catalogue
+        .create_session(campaign, &session_on(1, "2026-12-01"))
+        .unwrap();
+    catalogue
+        .create_session(campaign, &session_on(2, "2026-12-08"))
+        .unwrap();
+    catalogue
+        .update_session(
+            first,
+            &SessionDetails {
+                number: 3,
+                date: "2026-12-15".into(),
+                title: " The vault ".into(),
+            },
+        )
+        .unwrap();
+    let sessions = catalogue.sessions(campaign).unwrap();
     assert_eq!(
-        all.iter().map(|s| s.details.number).collect::<Vec<_>>(),
+        sessions
+            .iter()
+            .map(|session| session.details.number)
+            .collect::<Vec<_>>(),
         [3, 2]
     );
-    assert_eq!(all[0].details.title, "The vault");
+    assert_eq!(sessions[0].details.title, "The vault");
     assert!(matches!(
-        cat.create_session(99, &day(1, "2026-12-01")),
+        catalogue.create_session(99, &session_on(1, "2026-12-01")),
         Err(Error::CampaignNotFound(99))
     ));
 }
 
 #[test]
 fn sessions_need_a_real_date() {
-    let cat = Catalogue::open_in_memory().unwrap();
-    let campaign = cat.create_campaign("c").unwrap();
-    for bad in ["", "soon", "2026-02-30", "2026-1-1", "now"] {
-        assert!(
-            matches!(
-                cat.create_session(campaign, &day(1, bad)),
-                Err(Error::InvalidDate)
-            ),
-            "{bad:?} was accepted"
-        );
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    let campaign = catalogue.create_campaign("c").unwrap();
+    let leap_day = session_on(1, "2028-02-29");
+    let session = catalogue.create_session(campaign, &leap_day).unwrap();
+    for unreal_date in ["", "soon", "2026-02-30", "2026-1-1", "now"] {
+        let details = session_on(1, unreal_date);
+        for result in [
+            catalogue.create_session(campaign, &details).map(|_| ()),
+            catalogue.update_session(session, &details),
+        ] {
+            assert!(
+                matches!(result, Err(Error::InvalidDate)),
+                "{unreal_date:?} was accepted"
+            );
+        }
     }
-    cat.create_session(campaign, &day(1, "2028-02-29")).unwrap();
+    assert_eq!(catalogue.sessions(campaign).unwrap()[0].details, leap_day);
 }
 
 #[test]
 fn deleting_a_session_moves_its_notes_to_the_campaign() {
-    let cat = Catalogue::open_in_memory().unwrap();
-    let campaign = cat.create_campaign("c").unwrap();
-    let session = cat.create_session(campaign, &day(1, "2026-12-01")).unwrap();
-    let note = cat.create_note(campaign, Some(session), 1).unwrap();
-    cat.delete_session(session).unwrap();
-    assert!(cat.sessions(campaign).unwrap().is_empty());
-    let notes = cat.notes(&NoteQuery::campaign(campaign)).unwrap();
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    let campaign = catalogue.create_campaign("c").unwrap();
+    let session = catalogue
+        .create_session(campaign, &session_on(1, "2026-12-01"))
+        .unwrap();
+    let note = catalogue.create_note(campaign, Some(session), 1).unwrap();
+    catalogue.delete_session(session).unwrap();
+    assert!(catalogue.sessions(campaign).unwrap().is_empty());
+    let notes = catalogue.notes(&NoteQuery::campaign(campaign)).unwrap();
     assert_eq!((notes[0].id, notes[0].session_id), (note.id, None));
     assert!(matches!(
-        cat.delete_session(session),
+        catalogue.delete_session(session),
         Err(Error::SessionNotFound(_))
     ));
 }

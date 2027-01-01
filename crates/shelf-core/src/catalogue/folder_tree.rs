@@ -64,7 +64,7 @@ fn ensure_folder_collection(conn: &Connection, parent: Option<i64>, folder: &Pat
     }
     let name = folder
         .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
+        .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_else(|| source.clone().into_owned());
     conn.execute(
         "INSERT INTO collections (parent_id, name, source_path) VALUES (?1, ?2, ?3)",

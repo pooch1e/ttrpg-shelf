@@ -28,8 +28,8 @@ pub struct AppState {
 pub struct CommandError(String);
 
 impl<E: std::fmt::Display> From<E> for CommandError {
-    fn from(err: E) -> Self {
-        CommandError(err.to_string())
+    fn from(error: E) -> Self {
+        CommandError(error.to_string())
     }
 }
 
@@ -38,7 +38,7 @@ pub type CommandResult<T> = Result<T, CommandError>;
 fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
+        .map_or(0, |elapsed| elapsed.as_secs() as i64)
 }
 
 fn catalogue<'a>(

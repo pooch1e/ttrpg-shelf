@@ -12,9 +12,9 @@ use crate::catalogue::{BookQuery, Catalogue};
 #[test]
 fn upgrading_a_slice_1_database_keeps_its_books() {
     let dir = TempDir::new().unwrap();
-    let db = dir.path().join("shelf.db");
+    let database_path = dir.path().join("shelf.db");
     {
-        let mut conn = Connection::open(&db).unwrap();
+        let mut conn = Connection::open(&database_path).unwrap();
         Migrations::from_slice(&MIGRATIONS[..1])
             .to_latest(&mut conn)
             .unwrap();
@@ -25,8 +25,8 @@ fn upgrading_a_slice_1_database_keeps_its_books() {
         )
         .unwrap();
     }
-    let cat = Catalogue::open(&db).unwrap();
-    let book = cat.book("abc").unwrap();
+    let catalogue = Catalogue::open(&database_path).unwrap();
+    let book = catalogue.book("abc").unwrap();
     assert_eq!(
         (book.title.as_str(), book.last_page),
         ("Old Book", Some(12))
@@ -37,9 +37,9 @@ fn upgrading_a_slice_1_database_keeps_its_books() {
 #[test]
 fn upgrading_a_slice_2_database_keeps_its_tags_and_collections() {
     let dir = TempDir::new().unwrap();
-    let db = dir.path().join("shelf.db");
+    let database_path = dir.path().join("shelf.db");
     {
-        let mut conn = Connection::open(&db).unwrap();
+        let mut conn = Connection::open(&database_path).unwrap();
         Migrations::from_slice(&MIGRATIONS[..2])
             .to_latest(&mut conn)
             .unwrap();
@@ -53,25 +53,25 @@ fn upgrading_a_slice_2_database_keeps_its_tags_and_collections() {
         )
         .unwrap();
     }
-    let cat = Catalogue::open(&db).unwrap();
-    let book = cat.book("abc").unwrap();
+    let catalogue = Catalogue::open(&database_path).unwrap();
+    let book = catalogue.book("abc").unwrap();
     assert_eq!(book.tags[0].name, "horror");
     assert_eq!(book.collection_ids, [7]);
-    assert!(cat.campaigns().unwrap().is_empty());
+    assert!(catalogue.campaigns().unwrap().is_empty());
 }
 
 #[test]
 fn persists_across_reopen() {
     let dir = TempDir::new().unwrap();
-    let db = dir.path().join("shelf.db");
-    let lib = dir.path().join("lib");
-    fs::create_dir(&lib).unwrap();
-    fs::write(lib.join("a.pdf"), b"a").unwrap();
+    let database_path = dir.path().join("shelf.db");
+    let library_folder = dir.path().join("lib");
+    fs::create_dir(&library_folder).unwrap();
+    fs::write(library_folder.join("a.pdf"), b"a").unwrap();
     {
-        let mut cat = Catalogue::open(&db).unwrap();
-        cat.add_root(&lib, 0).unwrap();
-        cat.rescan(1).unwrap();
+        let mut catalogue = Catalogue::open(&database_path).unwrap();
+        catalogue.add_root(&library_folder, 0).unwrap();
+        catalogue.rescan(1).unwrap();
     }
-    let cat = Catalogue::open(&db).unwrap();
-    assert_eq!(cat.books(&BookQuery::default()).unwrap().len(), 1);
+    let catalogue = Catalogue::open(&database_path).unwrap();
+    assert_eq!(catalogue.books(&BookQuery::default()).unwrap().len(), 1);
 }

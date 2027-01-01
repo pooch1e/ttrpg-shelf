@@ -10,28 +10,28 @@
 
   let { modules = MODULES }: { modules?: Module[] } = $props();
 
-  const uid = $props.id();
-  let list: HTMLElement;
+  const componentId = $props.id();
+  let moduleList: HTMLElement;
 
-  onMount(() => list.querySelector("input")?.focus());
+  onMount(() => moduleList.querySelector("input")?.focus());
 </script>
 
 <p class="intro">Turning an add-on off hides its button and keeps its data.</p>
 
-<ul bind:this={list}>
+<ul bind:this={moduleList}>
   {#each modules as module (module.id)}
-    {@const { id, title, description, icon: Glyph, shortcut, settings: Settings } = module}
+    {@const { id, title, description, icon: ModuleIcon, shortcut, settings: Settings } = module}
     <li>
       <label>
-        <span class="icon"><Glyph size={16} aria-hidden="true" /></span>
+        <span class="icon"><ModuleIcon size={16} aria-hidden="true" /></span>
         <span class="name">{title} <kbd>⌘{shortcut.toUpperCase()}</kbd></span>
         <Switch
           label={title}
-          aria-describedby={`${uid}-${id}`}
+          aria-describedby={`${componentId}-${id}`}
           checked={isModuleOn(module)}
           onchange={(event) => setModuleOn(id, event.currentTarget.checked)}
         />
-        <span class="description" id={`${uid}-${id}`}>{description}</span>
+        <span class="description" id={`${componentId}-${id}`}>{description}</span>
       </label>
       {#if Settings}
         <details>

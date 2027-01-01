@@ -11,7 +11,7 @@
     args: {
       name: "Glass wolf",
       score: 14,
-      current: false,
+      isCurrent: false,
       canMoveUp: false,
       canMoveDown: false,
       onscore: () => {},
@@ -24,7 +24,7 @@
 <Story name="Waiting">
   {#snippet template(args)}<ol style="width: 268px; padding: 0; list-style: none"><CombatantRow {...args} /></ol>{/snippet}
 </Story>
-<Story name="Their turn, tied" args={{ current: true, canMoveDown: true }}>
+<Story name="Their turn, tied" args={{ isCurrent: true, canMoveDown: true }}>
   {#snippet template(args)}<ol style="width: 268px; padding: 0; list-style: none"><CombatantRow {...args} /></ol>{/snippet}
 </Story>
 <Story name="No score, long name" args={{ name: "The warden of the third lock", score: null }}>

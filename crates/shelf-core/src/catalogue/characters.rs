@@ -4,8 +4,7 @@
 use rusqlite::{Row, params};
 use serde::{Deserialize, Serialize};
 
-use super::campaigns::found;
-use super::{Catalogue, Error, Result, json_column};
+use super::{Catalogue, Error, Result, ensure_row_changed, json_column};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -86,7 +85,7 @@ impl Catalogue {
                 serde_json::to_string(&details.sections)?,
             ],
         )?;
-        found(changed, Error::CharacterNotFound(id))
+        ensure_row_changed(changed, Error::CharacterNotFound(id))
     }
 
     /// Deletes a character. Its notes stay, and it keeps its place in an
@@ -95,7 +94,7 @@ impl Catalogue {
         let deleted = self
             .conn
             .execute("DELETE FROM characters WHERE id = ?1", params![id])?;
-        found(deleted, Error::CharacterNotFound(id))
+        ensure_row_changed(deleted, Error::CharacterNotFound(id))
     }
 }
 
@@ -113,97 +112,4 @@ fn character_from_row(row: &Row) -> rusqlite::Result<Character> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::catalogue::NoteQuery;
-
-    fn marine() -> CharacterDetails {
-        let stat = |label: &str, value: &str| Stat {
-            label: label.into(),
-            value: value.into(),
-        };
-        CharacterDetails {
-            name: "Okafor".into(),
-            player: "Sam".into(),
-            stats: vec![stat("Stress", "3"), stat("Class", "Marine")],
-            sections: vec![Section {
-                title: "Inventory".into(),
-                body: "Flamethrower".into(),
-            }],
-        }
-    }
-
-    #[test]
-    fn keeps_stats_and_sections_in_order() {
-        let cat = Catalogue::open_in_memory().unwrap();
-        let campaign = cat.create_campaign("c").unwrap();
-        let id = cat.create_character(campaign, &marine()).unwrap();
-        let mut edited = marine();
-        edited.stats.swap(0, 1);
-        cat.update_character(id, &edited).unwrap();
-        assert_eq!(cat.characters(campaign).unwrap()[0].details, edited);
-    }
-
-    #[test]
-    fn lists_one_campaign_by_name() {
-        let cat = Catalogue::open_in_memory().unwrap();
-        let campaign = cat.create_campaign("c").unwrap();
-        let other = cat.create_campaign("other").unwrap();
-        for (campaign, name) in [(campaign, "zed"), (campaign, "Amy"), (other, "Bo")] {
-            let details = CharacterDetails {
-                name: name.into(),
-                ..Default::default()
-            };
-            cat.create_character(campaign, &details).unwrap();
-        }
-        let names: Vec<_> = cat
-            .characters(campaign)
-            .unwrap()
-            .into_iter()
-            .map(|c| c.details.name)
-            .collect();
-        assert_eq!(names, ["Amy", "zed"]);
-    }
-
-    #[test]
-    fn editing_a_duplicate_leaves_the_original_alone() {
-        let cat = Catalogue::open_in_memory().unwrap();
-        let campaign = cat.create_campaign("c").unwrap();
-        cat.create_character(campaign, &marine()).unwrap();
-        let copy = cat.create_character(campaign, &marine()).unwrap();
-        cat.update_character(copy, &CharacterDetails::default())
-            .unwrap();
-        let all = cat.characters(campaign).unwrap();
-        assert_eq!(all.len(), 2);
-        assert!(all.iter().any(|c| c.details == marine()));
-    }
-
-    #[test]
-    fn deleting_a_character_keeps_its_notes() {
-        let cat = Catalogue::open_in_memory().unwrap();
-        let campaign = cat.create_campaign("c").unwrap();
-        let id = cat.create_character(campaign, &marine()).unwrap();
-        let note = cat.create_note(campaign, None, Some(id), 1).unwrap();
-        cat.delete_character(id).unwrap();
-        assert!(cat.characters(campaign).unwrap().is_empty());
-        let notes = cat.notes(&NoteQuery::campaign(campaign)).unwrap();
-        assert_eq!((notes[0].id, notes[0].character_id), (note.id, None));
-        for result in [
-            cat.delete_character(id),
-            cat.update_character(id, &marine()),
-        ] {
-            assert!(matches!(result, Err(Error::CharacterNotFound(_))));
-        }
-    }
-
-    /// Saved encounters refer to characters by id, so a new character must
-    /// never be mistaken for a deleted one.
-    #[test]
-    fn a_deleted_characters_id_is_not_reused() {
-        let cat = Catalogue::open_in_memory().unwrap();
-        let campaign = cat.create_campaign("c").unwrap();
-        let old = cat.create_character(campaign, &marine()).unwrap();
-        cat.delete_character(old).unwrap();
-        assert_ne!(cat.create_character(campaign, &marine()).unwrap(), old);
-    }
-}
+mod tests;

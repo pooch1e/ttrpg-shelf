@@ -1,95 +1,123 @@
 /**
  * Tests for initiative — turn order, ties, round counting, and changes made in
- * the middle of a fight.
+ * the middle of a fight. Combatants are named after letters, and an order is
+ * written as one line, such as "B A C".
  */
 import { describe, expect, it } from "vitest";
 import type { Encounter } from "./api";
-import { EMPTY, add, canMove, move, nextTurn, remove, rollMissing, setScore } from "./initiative";
+import {
+  EMPTY_ENCOUNTER,
+  addCombatant,
+  canMoveCombatant,
+  moveCombatant,
+  removeCombatant,
+  rollMissingScores,
+  setScore,
+  startNextTurn,
+} from "./initiative";
 
-const join = (...people: [name: string, score: number | null][]) =>
-  people.reduce((e, [name, score]) => add(e, { name, score, characterId: null }), EMPTY);
-const names = (e: Encounter) => e.combatants.map((c) => c.name).join(" ");
-const id = (e: Encounter, name: string) => e.combatants.find((c) => c.name === name)!.id;
-const turn = (e: Encounter) => `${e.round}:${e.combatants.find((c) => c.id === e.turnId)?.name ?? "-"}`;
-const advance = (e: Encounter, times: number) => Array.from({ length: times }).reduce<Encounter>(nextTurn, e);
+const encounterOf = (...combatants: [name: string, score: number | null][]) =>
+  combatants.reduce(
+    (encounter, [name, score]) => addCombatant(encounter, { name, score, characterId: null }),
+    EMPTY_ENCOUNTER,
+  );
+
+const orderOf = (encounter: Encounter) => encounter.combatants.map((combatant) => combatant.name).join(" ");
+
+const idOf = (encounter: Encounter, name: string) =>
+  encounter.combatants.find((combatant) => combatant.name === name)!.id;
+
+/** The round and whose turn it is, such as "2:A". */
+function turnOf({ round, turnId, combatants }: Encounter): string {
+  return `${round}:${combatants.find((combatant) => combatant.id === turnId)?.name ?? "nobody"}`;
+}
+
+function afterTurns(encounter: Encounter, count: number): Encounter {
+  return count === 0 ? encounter : afterTurns(startNextTurn(encounter), count - 1);
+}
 
 describe("order", () => {
   it("is highest first, with missing scores last", () => {
-    expect(names(join(["a", null], ["b", -2], ["c", 15], ["d", null], ["e", 0]))).toBe("c e b a d");
+    const encounter = encounterOf(["A", null], ["B", -2], ["C", 15], ["D", null], ["E", 0]);
+    expect(orderOf(encounter)).toBe("C E B A D");
   });
 
   it("follows a changed score", () => {
-    const e = join(["a", 10], ["b", 5]);
-    expect(names(setScore(e, id(e, "b"), 12))).toBe("b a");
-    expect(names(setScore(e, id(e, "a"), null))).toBe("b a");
+    const encounter = encounterOf(["A", 10], ["B", 5]);
+    expect(orderOf(setScore(encounter, idOf(encounter, "B"), 12))).toBe("B A");
+    expect(orderOf(setScore(encounter, idOf(encounter, "A"), null))).toBe("B A");
   });
 
   it("puts a newcomer after anyone on the same score", () => {
-    expect(names(join(["a", 10], ["b", 10], ["c", 12]))).toBe("c a b");
+    expect(orderOf(encounterOf(["A", 10], ["B", 10], ["C", 12]))).toBe("C A B");
   });
 
   it("rolls only for those without a score", () => {
-    const e = rollMissing(join(["a", 10], ["b", null], ["c", null]), () => 20);
-    expect(e.combatants.map((c) => [c.name, c.score])).toEqual([["b", 20], ["c", 20], ["a", 10]]);
+    const encounter = rollMissingScores(encounterOf(["A", 10], ["B", null], ["C", null]), () => 20);
+    expect(encounter.combatants.map(({ name, score }) => `${name}=${score}`)).toEqual(["B=20", "C=20", "A=10"]);
   });
 
   it("never gives two combatants the same id", () => {
-    let e = join(["a", 1], ["b", 2], ["c", 3]);
-    e = add(remove(e, id(e, "a")), { name: "d", score: 4, characterId: null });
-    expect(new Set(e.combatants.map((c) => c.id)).size).toBe(3);
+    const original = encounterOf(["A", 1], ["B", 2], ["C", 3]);
+    const withoutA = removeCombatant(original, idOf(original, "A"));
+    const withNewcomer = addCombatant(withoutA, { name: "D", score: 4, characterId: null });
+    expect(new Set(withNewcomer.combatants.map((combatant) => combatant.id)).size).toBe(3);
   });
 });
 
 describe("ties", () => {
-  const e = join(["a", 15], ["b", 10], ["c", 10], ["d", null], ["f", null]);
+  const encounter = encounterOf(["A", 15], ["B", 10], ["C", 10], ["D", null], ["E", null]);
+  const canMove = (name: string, step: -1 | 1) => canMoveCombatant(encounter, idOf(encounter, name), step);
 
-  it("can be reordered by hand, and only ties", () => {
-    expect(names(move(e, id(e, "c"), -1))).toBe("a c b d f");
-    expect(names(move(e, id(e, "d"), 1))).toBe("a b c f d");
-    expect(move(e, id(e, "b"), -1)).toBe(e);
-    expect(canMove(e, id(e, "b"), 1)).toBe(true);
-    expect(canMove(e, id(e, "c"), 1)).toBe(false);
-    expect(canMove(e, id(e, "a"), -1)).toBe(false);
-    expect(canMove(e, id(e, "f"), 1)).toBe(false);
-    expect(canMove(e, 99, 1)).toBe(false);
+  it("can be reordered by hand", () => {
+    expect(canMove("B", 1)).toBe(true);
+    expect(orderOf(moveCombatant(encounter, idOf(encounter, "C"), -1))).toBe("A C B D E");
+    expect(orderOf(moveCombatant(encounter, idOf(encounter, "D"), 1))).toBe("A B C E D");
+  });
+
+  it("are the only thing that can be", () => {
+    expect([canMove("A", -1), canMove("B", -1), canMove("C", 1), canMove("E", 1)]).toEqual([false, false, false, false]);
+    expect(moveCombatant(encounter, idOf(encounter, "B"), -1)).toBe(encounter);
+    expect(canMoveCombatant(encounter, 99, 1)).toBe(false);
   });
 
   it("keep the chosen order when someone else's score changes", () => {
-    const chosen = move(e, id(e, "c"), -1);
-    expect(names(setScore(chosen, id(e, "a"), 3))).toBe("c b a d f");
+    const reordered = moveCombatant(encounter, idOf(encounter, "C"), -1);
+    expect(orderOf(setScore(reordered, idOf(encounter, "A"), 3))).toBe("C B A D E");
   });
 });
 
 describe("turns", () => {
-  const e = join(["a", 15], ["b", 10], ["c", 5]);
+  const encounter = encounterOf(["A", 15], ["B", 10], ["C", 5]);
 
   it("start at the top of round 1 and count rounds", () => {
-    expect(turn(e)).toBe("0:-");
-    expect([1, 2, 3, 4, 7].map((n) => turn(advance(e, n)))).toEqual(["1:a", "1:b", "1:c", "2:a", "3:a"]);
+    expect(turnOf(encounter)).toBe("0:nobody");
+    const turns = [1, 2, 3, 4, 7].map((count) => turnOf(afterTurns(encounter, count)));
+    expect(turns).toEqual(["1:A", "1:B", "1:C", "2:A", "3:A"]);
   });
 
   it("do nothing with nobody in the encounter", () => {
-    expect(nextTurn(EMPTY)).toEqual(EMPTY);
+    expect(startNextTurn(EMPTY_ENCOUNTER)).toEqual(EMPTY_ENCOUNTER);
   });
 
   it("count every turn of a lone combatant as a round", () => {
-    expect(turn(advance(join(["a", 1]), 3))).toBe("3:a");
+    expect(turnOf(afterTurns(encounterOf(["A", 1]), 3))).toBe("3:A");
   });
 
   it("stay with the same combatant when the order changes", () => {
-    const fighting = advance(e, 2);
-    expect(turn(setScore(fighting, id(e, "b"), 1))).toBe("1:b");
-    expect(turn(add(fighting, { name: "d", score: 20, characterId: null }))).toBe("1:b");
+    const onTurnOfB = afterTurns(encounter, 2);
+    expect(turnOf(setScore(onTurnOfB, idOf(encounter, "B"), 1))).toBe("1:B");
+    expect(turnOf(addCombatant(onTurnOfB, { name: "D", score: 20, characterId: null }))).toBe("1:B");
   });
 
   it("pass on when the combatant whose turn it is leaves", () => {
-    expect(turn(remove(advance(e, 2), id(e, "b")))).toBe("1:c");
-    expect(turn(remove(advance(e, 3), id(e, "c")))).toBe("2:a");
-    expect(turn(remove(advance(e, 2), id(e, "a")))).toBe("1:b");
+    expect(turnOf(removeCombatant(afterTurns(encounter, 2), idOf(encounter, "B")))).toBe("1:C");
+    expect(turnOf(removeCombatant(afterTurns(encounter, 3), idOf(encounter, "C")))).toBe("2:A");
+    expect(turnOf(removeCombatant(afterTurns(encounter, 2), idOf(encounter, "A")))).toBe("1:B");
   });
 
   it("end when everyone has left", () => {
-    const e = advance(join(["a", 1]), 2);
-    expect(remove(e, id(e, "a"))).toEqual(EMPTY);
+    const started = afterTurns(encounterOf(["A", 1]), 2);
+    expect(removeCombatant(started, idOf(started, "A"))).toEqual(EMPTY_ENCOUNTER);
   });
 });

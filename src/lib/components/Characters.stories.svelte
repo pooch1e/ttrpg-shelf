@@ -4,6 +4,7 @@
 <script module lang="ts">
   import { defineMeta } from "@storybook/sveltekit";
   import { mockBackend } from "../../stories/backend";
+  import * as worstCase from "../../stories/worst-case";
   import Characters from "./Characters.svelte";
 
   const { Story } = defineMeta({
@@ -18,5 +19,8 @@
   {#snippet template()}<div style="width: 268px"><Characters /></div>{/snippet}
 </Story>
 <Story name="No characters yet" beforeEach={() => mockBackend({ characters: [] })}>
+  {#snippet template()}<div style="width: 268px"><Characters /></div>{/snippet}
+</Story>
+<Story name="Worst case" beforeEach={() => mockBackend(worstCase)}>
   {#snippet template()}<div style="width: 268px"><Characters /></div>{/snippet}
 </Story>

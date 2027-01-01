@@ -12,7 +12,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 /** Bytes per range request; pdf.js's default is 64 KiB. */
 const RANGE_CHUNK = 256 * 1024;
 
-/** Must stay at or below `MAX_RANGE_BYTES` in `src-tauri/src/commands.rs`. */
+/** Must stay at or below `MAX_RANGE_BYTES` in `src-tauri/src/commands`. */
 const MAX_READ = 16 * 1024 * 1024;
 
 /**

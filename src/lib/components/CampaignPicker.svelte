@@ -7,47 +7,40 @@
   import Pencil from "@lucide/svelte/icons/pencil";
   import Plus from "@lucide/svelte/icons/plus";
   import Trash from "@lucide/svelte/icons/trash";
-  import { confirm } from "@tauri-apps/plugin-dialog";
   import { onMount, type Snippet } from "svelte";
-  import { createCampaign, deleteCampaign, errorMessage, renameCampaign, type Campaign } from "#lib/api.ts";
+  import { createActionRunner } from "#lib/actions.svelte.ts";
+  import { createCampaign, deleteCampaign, renameCampaign, type Campaign } from "#lib/api.ts";
   import { activeCampaign, campaigns, chooseCampaign, loadCampaigns } from "#lib/campaigns.svelte.ts";
+  import { confirmDelete } from "#lib/confirm-delete.ts";
   import { restoreFocus } from "#lib/focus.ts";
   import { plural } from "#lib/format.ts";
-  import { Button, Callout, EmptyState, IconButton, InlineEdit, Select } from "#lib/ui/index.ts";
+  import { Button, Callout, ControlRow, EmptyState, IconButton, InlineEdit, Select } from "#lib/ui/index.ts";
 
   let { children }: { children: Snippet<[Campaign]> } = $props();
 
-  let active = $derived(activeCampaign());
+  let chosenCampaign = $derived(activeCampaign());
   let naming = $state<"new" | "rename" | null>(null);
-  let error = $state<string | null>(null);
-  let bar = $state<HTMLElement>();
+  let container = $state<HTMLElement>();
 
-  async function attempt(action: () => Promise<void>) {
-    error = null;
-    try {
-      await action();
-    } catch (err) {
-      error = errorMessage(err);
-    }
-  }
+  const actions = createActionRunner();
 
   function stopNaming() {
     naming = null;
-    void restoreFocus(bar);
+    void restoreFocus(container);
   }
 
   async function commitName(name: string) {
-    const renaming = naming === "rename" ? active : undefined;
-    await attempt(async () => {
-      if (renaming) await renameCampaign(renaming.id, name);
+    const renamedCampaign = naming === "rename" ? chosenCampaign : undefined;
+    await actions.run(async () => {
+      if (renamedCampaign) await renameCampaign(renamedCampaign.id, name);
       else chooseCampaign(await createCampaign(name));
       await loadCampaigns();
     });
     stopNaming();
   }
 
-  const remove = () =>
-    attempt(async () => {
+  const removeCampaign = () =>
+    actions.run(async () => {
       // The counts in the list can be out of date, and this warning has to be right.
       await loadCampaigns();
       const campaign = activeCampaign();
@@ -57,44 +50,44 @@
         plural(campaign.noteCount, "note"),
         plural(campaign.characterCount, "character"),
       ].join(", ");
-      const message = `Delete the campaign “${campaign.name}”? This also deletes what's in it: ${contents}. It can't be undone.`;
-      if (!(await confirm(message, { title: "Delete campaign", kind: "warning", okLabel: "Delete" }))) return;
+      const question = `Delete the campaign “${campaign.name}”? This also deletes what's in it: ${contents}. It can't be undone.`;
+      if (!(await confirmDelete("campaign", question))) return;
       await deleteCampaign(campaign.id);
       await loadCampaigns();
-      await restoreFocus(bar);
+      await restoreFocus(container);
     });
 
   onMount(() =>
-    attempt(async () => {
+    actions.run(async () => {
       await loadCampaigns();
-      if (!activeCampaign()) await restoreFocus(bar);
+      if (!activeCampaign()) await restoreFocus(container);
     }),
   );
 </script>
 
 <div class="module">
-  {#if error}<Callout alert>{error}</Callout>{/if}
+  {#if actions.error}<Callout alert>{actions.error}</Callout>{/if}
 
   {#if campaigns.loaded}
-    <div bind:this={bar}>
+    <div bind:this={container}>
       {#if naming}
         <InlineEdit
           label="Campaign name"
-          value={naming === "rename" ? active?.name : ""}
+          value={naming === "rename" ? chosenCampaign?.name : ""}
           oncommit={commitName}
           oncancel={stopNaming}
         />
-      {:else if active}
-        <div class="bar">
+      {:else if chosenCampaign}
+        <ControlRow>
           <Select
             label="Campaign"
-            options={campaigns.list.map((c) => ({ value: String(c.id), label: c.name }))}
-            bind:value={() => String(active.id), (id) => chooseCampaign(Number(id))}
+            options={campaigns.list.map(({ id, name }) => ({ value: String(id), label: name }))}
+            bind:value={() => String(chosenCampaign.id), (id) => chooseCampaign(Number(id))}
           />
           <IconButton icon={Plus} size="small" label="New campaign" onclick={() => (naming = "new")} />
           <IconButton icon={Pencil} size="small" label="Rename campaign" onclick={() => (naming = "rename")} />
-          <IconButton icon={Trash} size="small" label="Delete campaign" onclick={remove} />
-        </div>
+          <IconButton icon={Trash} size="small" label="Delete campaign" onclick={removeCampaign} />
+        </ControlRow>
       {:else}
         <EmptyState>
           Create a campaign to keep things for it here.
@@ -105,8 +98,8 @@
       {/if}
     </div>
 
-    {#if active}
-      {#key active.id}{@render children(active)}{/key}
+    {#if chosenCampaign}
+      {#key chosenCampaign.id}{@render children(chosenCampaign)}{/key}
     {/if}
   {/if}
 </div>
@@ -117,15 +110,5 @@
     flex-direction: column;
     gap: var(--space-2);
     min-height: 100%;
-  }
-
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .bar > :global(:first-child) {
-    flex: 1;
   }
 </style>

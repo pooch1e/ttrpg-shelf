@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { Character } from "./api";
-import { UNNAMED, copyOf, summary } from "./characters";
+import { UNNAMED_CHARACTER, copyCharacter, summariseCharacter } from "./characters";
 
 const marine: Character = {
   id: 1,
@@ -19,9 +19,9 @@ const marine: Character = {
   sections: [{ title: "Inventory", body: "Flamethrower" }],
 };
 
-describe("copyOf", () => {
+describe("copyCharacter", () => {
   it("copies everything but the id, and shares nothing", () => {
-    const copy = copyOf(marine);
+    const copy = copyCharacter(marine);
     expect(copy).toEqual({
       name: "Okafor (copy)",
       player: "Sam",
@@ -35,13 +35,18 @@ describe("copyOf", () => {
   });
 
   it("names the copy of an unnamed character", () => {
-    expect(copyOf({ ...marine, name: "" }).name).toBe(`${UNNAMED} (copy)`);
+    expect(copyCharacter({ ...marine, name: "" }).name).toBe(`${UNNAMED_CHARACTER} (copy)`);
   });
 });
 
-describe("summary", () => {
+describe("summariseCharacter", () => {
   it("lists the player and the stats that have values", () => {
-    expect(summary(marine)).toBe("Sam · Class Marine · lucky");
-    expect(summary({ ...marine, player: "", stats: [] })).toBe("");
+    expect(summariseCharacter(marine)).toBe("Sam · Class Marine · lucky");
+    expect(summariseCharacter({ ...marine, player: "", stats: [] })).toBe("");
+  });
+
+  it("stops after four stats", () => {
+    const stats = ["STR", "DEX", "CON", "INT", "WIS"].map((label) => ({ label, value: "10" }));
+    expect(summariseCharacter({ ...marine, player: "", stats })).toBe("STR 10 · DEX 10 · CON 10 · INT 10");
   });
 });

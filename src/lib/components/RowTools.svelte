@@ -7,6 +7,7 @@
   import ArrowUp from "@lucide/svelte/icons/arrow-up";
   import X from "@lucide/svelte/icons/x";
   import { tick } from "svelte";
+  import type { Step } from "#lib/reorder.ts";
   import { IconButton } from "#lib/ui/index.ts";
 
   interface Props {
@@ -14,31 +15,37 @@
     label: string;
     canMoveUp: boolean;
     canMoveDown: boolean;
-    onmove: (step: -1 | 1) => void;
+    onmove: (step: Step) => void;
     onremove: () => void;
   }
 
   let { label, canMoveUp, canMoveDown, onmove, onremove }: Props = $props();
   let tools: HTMLElement;
 
-  async function move(step: -1 | 1) {
+  async function move(step: Step) {
     onmove(step);
     await tick();
-    const [up, down] = tools.querySelectorAll("button");
-    const [pressed, other] = step === -1 ? [up, down] : [down, up];
-    (pressed.disabled ? other : pressed).focus();
+    const [upButton, downButton] = tools.querySelectorAll("button");
+    const [pressedButton, otherButton] = step === -1 ? [upButton, downButton] : [downButton, upButton];
+    (pressedButton.disabled ? otherButton : pressedButton).focus();
   }
 </script>
 
 <span class="tools" bind:this={tools}>
   <IconButton icon={ArrowUp} size="small" label={`Move ${label} up`} disabled={!canMoveUp} onclick={() => move(-1)} />
   <IconButton icon={ArrowDown} size="small" label={`Move ${label} down`} disabled={!canMoveDown} onclick={() => move(1)} />
-  <IconButton icon={X} size="small" label={`Remove ${label}`} onclick={onremove} />
+  <span class="remove"><IconButton icon={X} size="small" label={`Remove ${label}`} onclick={onremove} /></span>
 </span>
 
 <style>
   .tools {
     display: flex;
     flex: none;
+  }
+
+  .remove {
+    display: flex;
+    /* Removing a row can't be undone, so it's kept clear of the arrows. */
+    margin-left: var(--space-1);
   }
 </style>

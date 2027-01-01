@@ -3,9 +3,10 @@
 -->
 <script module lang="ts">
   import { defineMeta } from "@storybook/sveltekit";
-  import { EMPTY } from "#lib/initiative.ts";
+  import { EMPTY_ENCOUNTER } from "#lib/initiative.ts";
   import { mockBackend } from "../../stories/backend";
   import { characters, encounter } from "../../stories/fixtures";
+  import * as worstCase from "../../stories/worst-case";
   import InitiativeTracker from "./InitiativeTracker.svelte";
 
   const { Story } = defineMeta({
@@ -23,6 +24,9 @@
 <Story name="Not started" beforeEach={() => mockBackend({ encounter: { ...encounter, round: 0, turnId: null } })}>
   {#snippet template(args)}<div style="width: 268px"><InitiativeTracker {...args} /></div>{/snippet}
 </Story>
-<Story name="Empty" beforeEach={() => mockBackend({ encounter: EMPTY })}>
+<Story name="Empty" beforeEach={() => mockBackend({ encounter: EMPTY_ENCOUNTER })}>
+  {#snippet template(args)}<div style="width: 268px"><InitiativeTracker {...args} /></div>{/snippet}
+</Story>
+<Story name="Worst case" args={{ characters: worstCase.characters }} beforeEach={() => mockBackend(worstCase)}>
   {#snippet template(args)}<div style="width: 268px"><InitiativeTracker {...args} /></div>{/snippet}
 </Story>

@@ -8,16 +8,16 @@ import { createSaver, savesFinished } from "./saver";
 /** A save that finishes only when told to. */
 function slowSave() {
   const started: string[] = [];
-  const finish: ((err?: Error) => void)[] = [];
+  const finish: ((problem?: Error) => void)[] = [];
   const save = (value: string) =>
     new Promise<void>((resolve, reject) => {
       started.push(value);
-      finish.push((err) => (err ? reject(err) : resolve()));
+      finish.push((problem) => (problem ? reject(problem) : resolve()));
     });
   return { started, finish, save };
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve));
+const settleAll = () => new Promise((resolve) => setTimeout(resolve));
 
 describe("createSaver", () => {
   it("saves the first change at once", async () => {
@@ -30,11 +30,11 @@ describe("createSaver", () => {
 
   it("combines changes made during a save, keeping the newest", async () => {
     const { started, finish, save } = slowSave();
-    const queue = createSaver(save, () => {});
-    for (const text of ["a", "ab", "abc"]) queue(text);
+    const queueSave = createSaver(save, () => {});
+    for (const text of ["a", "ab", "abc"]) queueSave(text);
     expect(started).toEqual(["a"]);
     finish[0]();
-    await settle();
+    await settleAll();
     expect(started).toEqual(["a", "abc"]);
     finish[1]();
     await savesFinished();
@@ -42,10 +42,10 @@ describe("createSaver", () => {
 
   it("saves again after going quiet", async () => {
     const save = vi.fn(async () => {});
-    const queue = createSaver(save, () => {});
-    queue("a");
+    const queueSave = createSaver(save, () => {});
+    queueSave("a");
     await savesFinished();
-    queue("b");
+    queueSave("b");
     await savesFinished();
     expect(save.mock.calls).toEqual([["a"], ["b"]]);
   });
@@ -53,35 +53,35 @@ describe("createSaver", () => {
   it("reports a failure, still saves what came after it, and then clears it", async () => {
     const { finish, save } = slowSave();
     const results: unknown[] = [];
-    const queue = createSaver(save, (err) => results.push(err));
-    const broken = new Error("disk full");
-    queue("a");
-    queue("ab");
-    finish[0](broken);
-    await settle();
+    const queueSave = createSaver(save, (problem) => results.push(problem));
+    const diskFull = new Error("disk full");
+    queueSave("a");
+    queueSave("ab");
+    finish[0](diskFull);
+    await settleAll();
     finish[1]();
     await savesFinished();
-    expect(results).toEqual([broken, null]);
+    expect(results).toEqual([diskFull, null]);
   });
 });
 
 describe("savesFinished", () => {
   it("waits for every saver, including changes still queued", async () => {
-    const one = slowSave();
-    const two = slowSave();
-    const queue = createSaver(one.save, () => {});
-    queue("a");
-    queue("ab");
-    createSaver(two.save, () => {})("x");
-    let done = false;
-    const waiting = savesFinished().then(() => (done = true));
-    one.finish[0]();
-    two.finish[0]();
-    await settle();
-    expect(done).toBe(false);
-    one.finish[1]();
+    const firstStore = slowSave();
+    const secondStore = slowSave();
+    const queueSave = createSaver(firstStore.save, () => {});
+    queueSave("a");
+    queueSave("ab");
+    createSaver(secondStore.save, () => {})("x");
+    let isFinished = false;
+    const waiting = savesFinished().then(() => (isFinished = true));
+    firstStore.finish[0]();
+    secondStore.finish[0]();
+    await settleAll();
+    expect(isFinished).toBe(false);
+    firstStore.finish[1]();
     await waiting;
-    expect(one.started).toEqual(["a", "ab"]);
+    expect(firstStore.started).toEqual(["a", "ab"]);
   });
 
   it("returns straight away when nothing is saving", async () => {

@@ -1,0 +1,97 @@
+<!--
+  SessionPicker — chooses one of a campaign's sessions, or all of them, and
+  adds, edits and deletes them.
+-->
+<script lang="ts">
+  import Pencil from "@lucide/svelte/icons/pencil";
+  import Plus from "@lucide/svelte/icons/plus";
+  import Trash from "@lucide/svelte/icons/trash";
+  import { createActionRunner } from "#lib/actions.svelte.ts";
+  import { createSession, deleteSession, updateSession, type Session, type SessionDetails } from "#lib/api.ts";
+  import SessionForm from "#lib/components/SessionForm.svelte";
+  import { confirmDelete } from "#lib/confirm-delete.ts";
+  import { restoreFocus } from "#lib/focus.ts";
+  import { nextSession, sessionLabel } from "#lib/sessions.ts";
+  import { Callout, ControlRow, IconButton, Select } from "#lib/ui/index.ts";
+
+  interface Props {
+    campaignId: number;
+    sessions: Session[];
+    /** Null for all sessions. */
+    chosenId: number | null;
+    /** Loads the sessions again and shows this one. Called after choosing, saving or deleting. */
+    onchange: (chosenId: number | null) => Promise<void>;
+  }
+
+  let { campaignId, sessions, chosenId, onchange }: Props = $props();
+
+  let openForm = $state<"new" | "edit" | null>(null);
+  let container = $state<HTMLElement>();
+  let chosenSession = $derived(sessions.find((session) => session.id === chosenId));
+
+  const actions = createActionRunner();
+
+  function closeForm() {
+    openForm = null;
+    void restoreFocus(container);
+  }
+
+  const addSession = (details: SessionDetails) =>
+    actions.run(async () => {
+      await onchange(await createSession(campaignId, details));
+      closeForm();
+    });
+
+  const editSession = ({ id }: Session, details: SessionDetails) =>
+    actions.run(async () => {
+      await updateSession(id, details);
+      await onchange(id);
+      closeForm();
+    });
+
+  const removeSession = () =>
+    actions.run(async () => {
+      if (!chosenSession) return;
+      const question = `Delete session ${chosenSession.number}? Its notes stay, and move to the campaign.`;
+      if (!(await confirmDelete("session", question))) return;
+      await deleteSession(chosenSession.id);
+      await onchange(null);
+      await restoreFocus(container);
+    });
+</script>
+
+{#if actions.error}<Callout alert>{actions.error}</Callout>{/if}
+
+<div bind:this={container}>
+  {#if openForm === "new"}
+    <SessionForm details={nextSession(sessions)} saveLabel="Add session" onsave={addSession} oncancel={closeForm} />
+  {:else if openForm === "edit" && chosenSession}
+    {@const session = chosenSession}
+    <SessionForm
+      details={session}
+      saveLabel="Save"
+      onsave={(details) => editSession(session, details)}
+      oncancel={closeForm}
+    />
+  {:else}
+    <ControlRow>
+      <Select
+        label="Session"
+        options={[
+          { value: "", label: "All sessions" },
+          ...sessions.map((session) => ({ value: String(session.id), label: sessionLabel(session) })),
+        ]}
+        bind:value={() => String(chosenId ?? ""), (value) => onchange(Number(value) || null)}
+      />
+      <IconButton icon={Plus} size="small" label="New session" onclick={() => (openForm = "new")} />
+      <IconButton
+        icon={Pencil}
+        size="small"
+        label="Edit session"
+        disabled={!chosenSession}
+        onclick={() => (openForm = "edit")}
+      />
+      <IconButton icon={Trash} size="small" label="Delete session" disabled={!chosenSession} onclick={removeSession} />
+    </ControlRow>
+  {/if}
+</div>

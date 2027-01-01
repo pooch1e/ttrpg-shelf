@@ -1,10 +1,14 @@
 /**
  * Tests for sessions — labels and the suggested details of the next session.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Session } from "./api";
 import { formatDay } from "./format";
 import { nextSession, sessionLabel } from "./sessions";
+
+// Behind UTC, where reading a day as UTC midnight shows the day before. Set before
+// anything loads, because date formats keep the zone they were made in.
+vi.hoisted(() => vi.stubEnv("TZ", "America/Los_Angeles"));
 
 const session = (number: number): Session => ({ id: number, campaignId: 1, number, date: "2026-12-08", title: "" });
 
@@ -18,7 +22,8 @@ describe("sessionLabel", () => {
 
 describe("formatDay", () => {
   it("shows the day that was saved, whatever the time zone", () => {
-    expect(formatDay("2026-12-08")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(2026, 11, 8)));
+    const inUtc = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
+    expect(formatDay("2026-12-08")).toBe(inUtc.format(Date.UTC(2026, 11, 8)));
   });
 });
 

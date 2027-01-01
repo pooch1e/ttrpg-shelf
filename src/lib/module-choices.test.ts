@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const KEY = "shelf.modules";
+const STORAGE_KEY = "shelf.modules";
 const dice = { id: "dice" };
 const assistant = { id: "assistant", startsOff: true };
 
@@ -33,7 +33,7 @@ describe("defaults", () => {
   });
 
   it("applies to a module added after other choices were saved", async () => {
-    storage.set(KEY, '{"dice":false}');
+    storage.set(STORAGE_KEY, '{"dice":false}');
     const { isModuleOn } = await launch();
     expect(isModuleOn({ id: "notes" })).toBe(true);
     expect(isModuleOn(assistant)).toBe(false);
@@ -42,15 +42,16 @@ describe("defaults", () => {
   it.each(["", "{", "null", "[false]", "7", '"dice"', '{"dice":"false"}', '{"dice":null}'])(
     "applies when the saved value is %j",
     async (saved) => {
-      storage.set(KEY, saved);
+      storage.set(STORAGE_KEY, saved);
       const { isModuleOn } = await launch();
       expect(isModuleOn(dice)).toBe(true);
     },
   );
 
-  it("keeps the good choices beside a damaged one", async () => {
+  it("keeps only entries that are a plain on or off", async () => {
     const { parseChoices } = await launch();
     expect(parseChoices('{"dice":false,"notes":"no"}')).toEqual({ dice: false });
+    expect(parseChoices("[false]")).toEqual({});
   });
 
   it("applies when storage is unavailable, and switching still works", async () => {
@@ -67,12 +68,12 @@ describe("defaults", () => {
 
 describe("switching", () => {
   it("is remembered at the next launch, both ways", async () => {
-    const first = await launch();
-    first.setModuleOn("dice", false);
-    first.setModuleOn("assistant", true);
-    const second = await launch();
-    expect(second.isModuleOn(dice)).toBe(false);
-    expect(second.isModuleOn(assistant)).toBe(true);
+    const firstLaunch = await launch();
+    firstLaunch.setModuleOn("dice", false);
+    firstLaunch.setModuleOn("assistant", true);
+    const secondLaunch = await launch();
+    expect(secondLaunch.isModuleOn(dice)).toBe(false);
+    expect(secondLaunch.isModuleOn(assistant)).toBe(true);
   });
 
   it("closes the module that's open, and doesn't reopen it when turned back on", async () => {

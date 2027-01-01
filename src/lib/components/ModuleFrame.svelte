@@ -34,58 +34,58 @@
   /** Opens in the sheet like a module, but isn't listed as one, so it can't be turned off. */
   const ADD_ONS = { id: "add-ons", title: "Add-ons", content: AddOnManager };
 
-  let corner: HTMLElement;
-  let modules = $derived(MODULES.filter(isModuleOn));
-  let open = $derived([ADD_ONS, ...modules].find((m) => m.id === moduleSheet.openId));
+  let cornerToolbar: HTMLElement;
+  let modulesTurnedOn = $derived(MODULES.filter(isModuleOn));
+  let openModule = $derived([ADD_ONS, ...modulesTurnedOn].find((module) => module.id === moduleSheet.openId));
 
   function onWindowKeydown(event: KeyboardEvent) {
     // ⌘ only: on macOS, Ctrl with a letter edits text, such as Ctrl+D for "delete forward".
     if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    const target = modules.find((m) => m.shortcut === event.key.toLowerCase());
-    if (!target) return;
+    const requestedModule = modulesTurnedOn.find((module) => module.shortcut === event.key.toLowerCase());
+    if (!requestedModule) return;
     event.preventDefault();
-    toggleModule(target.id);
+    toggleModule(requestedModule.id);
   }
 
   function onSheetKeydown(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !open) return;
+    if (event.key !== "Escape" || !openModule) return;
     event.stopPropagation();
-    corner.querySelector<HTMLElement>("[aria-pressed='true']")?.focus();
-    toggleModule(open.id);
+    cornerToolbar.querySelector<HTMLElement>("[aria-pressed='true']")?.focus();
+    toggleModule(openModule.id);
   }
 </script>
 
 <svelte:window onkeydown={onWindowKeydown} />
 
-<div class="frame" class:sheet-open={open} style:--corner-buttons={modules.length + 2}>
+<div class="frame" class:sheet-open={openModule} style:--corner-buttons={modulesTurnedOn.length + 2}>
   <div class="view">{@render children()}</div>
 
-  <div class="corner" role="toolbar" aria-label="Add-ons and theme" bind:this={corner}>
-    {#each modules as { id, title, icon, shortcut } (id)}
+  <div class="corner" role="toolbar" aria-label="Add-ons and theme" bind:this={cornerToolbar}>
+    {#each modulesTurnedOn as { id, title, icon, shortcut } (id)}
       <IconButton
         {icon}
         label={title}
         title={`${title} (⌘${shortcut.toUpperCase()})`}
-        aria-pressed={open?.id === id}
+        aria-pressed={openModule?.id === id}
         onclick={() => toggleModule(id, { animate: true })}
       />
     {/each}
     <IconButton
       icon={Puzzle}
       label={ADD_ONS.title}
-      aria-pressed={open?.id === ADD_ONS.id}
+      aria-pressed={openModule?.id === ADD_ONS.id}
       onclick={() => toggleModule(ADD_ONS.id, { animate: true })}
     />
     <IconButton {...THEMES[theme.choice]} onclick={cycleTheme} />
   </div>
 
-  {#if open}
-    {@const Content = open.content}
+  {#if openModule}
+    {@const Content = openModule.content}
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <aside class="sheet" aria-label={open.title} onkeydown={onSheetKeydown}>
-      {#key open.id}
+    <aside class="sheet" aria-label={openModule.title} onkeydown={onSheetKeydown}>
+      {#key openModule.id}
         <div class="slide" in:slideIn={{ animate: moduleSheet.animate }}>
-          <h2>{open.title}</h2>
+          <h2>{openModule.title}</h2>
           <div class="content"><Content /></div>
         </div>
       {/key}

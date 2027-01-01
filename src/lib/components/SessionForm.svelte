@@ -19,7 +19,7 @@
   let number = $state(untrack(() => String(details.number)));
   let date = $state(untrack(() => details.date));
   let title = $state(untrack(() => details.title));
-  let titleEl = $state<HTMLInputElement>();
+  let titleInput = $state<HTMLInputElement>();
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -33,14 +33,14 @@
     oncancel();
   }
 
-  onMount(() => titleEl?.focus());
+  onMount(() => titleInput?.focus());
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <form onsubmit={submit} {onkeydown}>
   <TextField label="Session number" type="number" min="0" max="9999" step="1" required bind:value={number} />
   <TextField label="Date played" type="date" required bind:value={date} />
-  <div class="wide"><TextField label="Session title" placeholder="Title (optional)" bind:value={title} bind:element={titleEl} /></div>
+  <div class="wide"><TextField label="Session title" placeholder="Title (optional)" bind:value={title} bind:element={titleInput} /></div>
   <div class="wide actions">
     <Button variant="ghost" onclick={oncancel}>Cancel</Button>
     <Button variant="primary" type="submit">{saveLabel}</Button>

@@ -44,7 +44,7 @@ Spell it out: `campaign`, not `c`; `error`, not `err`; `catalogue`, not `cat`; `
 
 - Booleans read as a statement: `isLoaded`, `canMoveUp`.
 - Functions start with a verb, and say what they do rather than how.
-- Only `id`, `index` and the names a library gives you (`tx`, `params`) may be short.
+- Only `id`, `index` and the names a library's own documentation uses (`conn`, `stmt`, `tx`, `params`) may be short.
 
 ## Checks
 

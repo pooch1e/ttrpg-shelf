@@ -1,29 +1,32 @@
 <!--
-  SessionPicker — chooses one of a campaign's sessions, or all of them, and
-  adds, edits and deletes them.
+  SessionPicker — chooses one of a campaign's sessions, or none in
+  particular, and adds, edits and deletes them.
 -->
 <script lang="ts">
   import Pencil from "@lucide/svelte/icons/pencil";
   import Plus from "@lucide/svelte/icons/plus";
   import Trash from "@lucide/svelte/icons/trash";
   import { createActionRunner } from "#lib/actions.svelte.ts";
-  import { createSession, deleteSession, updateSession, type Session, type SessionDetails } from "#lib/api.ts";
+  import { createSession, deleteSession, listSessions, updateSession, type Session, type SessionDetails } from "#lib/api.ts";
+  import { forgetSession } from "#lib/assistant/forget.ts";
   import SessionForm from "#lib/components/SessionForm.svelte";
   import { confirmDelete } from "#lib/confirm-delete.ts";
   import { restoreFocus } from "#lib/focus.ts";
-  import { nextSession, sessionLabel } from "#lib/sessions.ts";
+  import { deleteSessionQuestion, nextSession, sessionLabel } from "#lib/sessions.ts";
   import { Callout, ControlRow, IconButton, Select } from "#lib/ui/index.ts";
 
   interface Props {
     campaignId: number;
     sessions: Session[];
-    /** Null for all sessions. */
+    /** Null when none is chosen. */
     chosenId: number | null;
+    /** What the menu calls choosing none. */
+    noneLabel?: string;
     /** Loads the sessions again and shows this one. Called after choosing, saving or deleting. */
     onchange: (chosenId: number | null) => Promise<void>;
   }
 
-  let { campaignId, sessions, chosenId, onchange }: Props = $props();
+  let { campaignId, sessions, chosenId, noneLabel = "All sessions", onchange }: Props = $props();
 
   let openForm = $state<"new" | "edit" | null>(null);
   let container = $state<HTMLElement>();
@@ -51,10 +54,11 @@
 
   const removeSession = () =>
     actions.run(async () => {
-      if (!chosenSession) return;
-      const question = `Delete session ${chosenSession.number}? Its notes stay, and move to the campaign.`;
-      if (!(await confirmDelete("session", question))) return;
-      await deleteSession(chosenSession.id);
+      // A transcript may have been added since these loaded, and this warning has to be right.
+      const session = (await listSessions(campaignId)).find(({ id }) => id === chosenId);
+      if (!session || !(await confirmDelete("session", deleteSessionQuestion(session)))) return;
+      await deleteSession(session.id);
+      forgetSession(session.id);
       await onchange(null);
       await restoreFocus(container);
     });
@@ -78,7 +82,7 @@
       <Select
         label="Session"
         options={[
-          { value: "", label: "All sessions" },
+          { value: "", label: noneLabel },
           ...sessions.map((session) => ({ value: String(session.id), label: sessionLabel(session) })),
         ]}
         bind:value={() => String(chosenId ?? ""), (value) => onchange(Number(value) || null)}

@@ -17,6 +17,35 @@ pub struct Note {
     pub title: String,
     pub body: String,
     pub updated_at: i64,
+    /// Never sent to the assistant.
+    pub is_private: bool,
+    /// Set for a saved recap, which the assistant always gets to see.
+    pub recap_for: Option<RecapAudience>,
+}
+
+/// Who a recap is written for. A session has at most one for each.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RecapAudience {
+    Players,
+    Gm,
+}
+
+impl RecapAudience {
+    /// How it's written in the database.
+    pub(super) fn as_sql(self) -> &'static str {
+        match self {
+            Self::Players => "players",
+            Self::Gm => "gm",
+        }
+    }
+
+    fn from_sql(text: &str) -> Self {
+        match text {
+            "players" => Self::Players,
+            _ => Self::Gm,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -42,7 +71,8 @@ impl NoteQuery {
     }
 }
 
-const NOTE_COLUMNS: &str = "id, campaign_id, session_id, character_id, title, body, updated_at";
+const NOTE_COLUMNS: &str = "id, campaign_id, session_id, character_id, title, body, updated_at,
+    is_private, recap_for";
 
 impl Catalogue {
     /// The matching notes, newest edit first.
@@ -112,15 +142,14 @@ impl Catalogue {
         ensure_row_changed(changed, Error::NoteNotFound(id))
     }
 
-    /// Sets which session and character of its campaign a note belongs to. This
-    /// isn't an edit, so the note keeps its place in the list.
-    pub fn move_note(&self, id: i64, session: Option<i64>, character: Option<i64>) -> Result<()> {
-        self.ensure_links_in(self.note(id)?.campaign_id, session, character)?;
-        self.conn.execute(
-            "UPDATE notes SET session_id = ?2, character_id = ?3 WHERE id = ?1",
-            params![id, session, character],
+    /// Keeps a note from the assistant, or lets it be seen again. This isn't an
+    /// edit, so the note keeps its place in the list.
+    pub fn set_note_private(&self, id: i64, is_private: bool) -> Result<()> {
+        let changed = self.conn.execute(
+            "UPDATE notes SET is_private = ?2 WHERE id = ?1",
+            params![id, is_private],
         )?;
-        Ok(())
+        ensure_row_changed(changed, Error::NoteNotFound(id))
     }
 
     pub fn delete_note(&self, id: i64) -> Result<()> {
@@ -128,35 +157,6 @@ impl Catalogue {
             .conn
             .execute("DELETE FROM notes WHERE id = ?1", params![id])?;
         ensure_row_changed(deleted, Error::NoteNotFound(id))
-    }
-
-    /// A note's session and character must belong to its own campaign.
-    fn ensure_links_in(
-        &self,
-        campaign: i64,
-        session: Option<i64>,
-        character: Option<i64>,
-    ) -> Result<()> {
-        let belongs = |table: &str, id: i64| -> rusqlite::Result<bool> {
-            self.conn.query_row(
-                &format!(
-                    "SELECT EXISTS (SELECT 1 FROM {table} WHERE id = ?1 AND campaign_id = ?2)"
-                ),
-                params![id, campaign],
-                |row| row.get(0),
-            )
-        };
-        if let Some(id) = session
-            && !belongs("sessions", id)?
-        {
-            return Err(Error::SessionNotFound(id));
-        }
-        if let Some(id) = character
-            && !belongs("characters", id)?
-        {
-            return Err(Error::CharacterNotFound(id));
-        }
-        Ok(())
     }
 }
 
@@ -169,6 +169,10 @@ fn note_from_row(row: &Row) -> rusqlite::Result<Note> {
         title: row.get(4)?,
         body: row.get(5)?,
         updated_at: row.get(6)?,
+        is_private: row.get(7)?,
+        recap_for: row
+            .get::<_, Option<String>>(8)?
+            .map(|text| RecapAudience::from_sql(&text)),
     })
 }
 

@@ -17,20 +17,22 @@ Stretch goals: cover thumbnails, full-text search, highlights and notes, GM tool
 - **[Tauri 2](https://tauri.app)**: the Rust backend and desktop shell.
 - **SvelteKit + TypeScript**: the UI, built as a static single-page app.
 - **[pdf.js](https://mozilla.github.io/pdf.js/)**: PDF rendering.
-- **SQLite via rusqlite**: tags, collections, reading state, campaigns, notes and characters.
+- **SQLite via rusqlite**: tags, collections, reading state, campaigns, notes, characters, chats and recaps.
+- **Claude or DeepSeek**, with your own API key: the optional assistant.
 
 For the reasoning behind these choices, see [`docs/architecture.md`](docs/architecture.md).
 
 ## Layout
 
 ```
-crates/shelf-core/   Rust library: file identity, scanning, catalogue (no Tauri)
-src-tauri/           Tauri app: commands, state, file streaming
-src/                 SvelteKit frontend
-  lib/ui/            Component library, with stories
-  lib/styles/        Design tokens for light and dark
-.storybook/          Storybook setup
-docs/                Architecture notes, design system and research
+crates/shelf-core/        Rust library: file identity, scanning, catalogue (no Tauri)
+crates/shelf-assistant/   Rust library: Claude and DeepSeek, and your keys for them
+src-tauri/                Tauri app: commands, state, file streaming
+src/                      SvelteKit frontend
+  lib/ui/                 Component library, with stories
+  lib/styles/             Design tokens for light and dark
+.storybook/               Storybook setup
+docs/                     Architecture notes, design system and research
 ```
 
 ## Running
@@ -41,6 +43,7 @@ You need [Rust](https://rustup.rs), Node 22.17+, and the [Tauri prerequisites](h
 npm install
 npm run tauri dev          # launch the desktop app
 cargo test -p shelf-core   # fast core-library tests
+cargo test -p shelf-assistant   # the assistant's provider code, with no network
 npm test                   # frontend tests, including colour contrast
 npm run storybook          # component library and design docs, on port 6006
 ```
@@ -56,6 +59,11 @@ npm run storybook          # component library and design docs, on port 6006
 7. Click the puzzle piece in the top right corner to turn add-ons, such as the dice roller, on or off. An add-on that's off loses its button and shortcut but keeps its data.
 8. Press **⌘J** for notes. Create a campaign, add its sessions, and write Markdown notes for either. Notes save as you type, and the campaign you picked is remembered.
 9. Press **⌘K** for the campaign's characters. Give each one whatever stats and sections its game needs, or duplicate one to reuse its layout. The **Initiative** tab runs a fight: add the party and any monsters, type scores or dice like `d20+2`, and step through turns. It's still there after a restart.
+10. Turn on **Assistant** under the puzzle piece, add a Claude or DeepSeek API key in its settings, then press **⌘I**. It's optional, and nothing is sent until you press Send or Write recap. See the [spec](docs/specs/assistant.md#privacy) for what each company does with your text.
+    - **Chat** describes places, scenes and NPCs, and answers questions about the active campaign. It gets your brief, characters, recaps and notes, except notes you switch to **Private**.
+    - **Recap** turns a session's transcript into a part for players and a part for you. Record and transcribe the session in another app, such as [MacParakeet](https://github.com/moona3k/macparakeet), then import the text.
+
+Your API keys are kept in the macOS Keychain. macOS may ask for permission to read them again after the app is rebuilt: choose **Always Allow**.
 
 The catalogue lives in `~/Library/Application Support/dev.pooch1e.ttrpgshelf/shelf.db`.
 

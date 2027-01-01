@@ -14,8 +14,8 @@ export const campaigns: Campaign[] = [
 ];
 
 export const sessions: Session[] = [
-  { id: 2, campaignId: 1, number: 9999, date: "2026-09-30", title: "In which the party, against all advice, opens the vault" },
-  { id: 1, campaignId: 1, number: 0, date: "2026-12-01", title: "" },
+  { id: 2, campaignId: 1, number: 9999, date: "2026-09-30", title: "In which the party, against all advice, opens the vault", hasRecapMaterial: true },
+  { id: 1, campaignId: 1, number: 0, date: "2026-12-01", title: "", hasRecapMaterial: false },
 ];
 
 export const notes: Note[] = [
@@ -23,7 +23,7 @@ export const notes: Note[] = [
   { title: UNBREAKABLE, body: "", sessionId: 1, characterId: null },
   { title: "J", body: "ตลาดน้ำใต้ดิน · Đường hầm phía bắc · 🐉🔥", sessionId: null, characterId: null },
   { title: "", body: "", sessionId: 2, characterId: null },
-].map((note, index) => ({ id: index + 1, campaignId: 1, updatedAt: 0, ...note }));
+].map((note, index) => ({ id: index + 1, campaignId: 1, updatedAt: 0, isPrivate: index === 0, recapFor: null, ...note }));
 
 export const characters: Character[] = [
   {

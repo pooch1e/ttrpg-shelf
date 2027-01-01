@@ -4,13 +4,13 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Session } from "./api";
 import { formatDay } from "./format";
-import { nextSession, sessionLabel } from "./sessions";
+import { deleteSessionQuestion, nextSession, sessionLabel } from "./sessions";
 
 // Behind UTC, where reading a day as UTC midnight shows the day before. Set before
 // anything loads, because date formats keep the zone they were made in.
 vi.hoisted(() => vi.stubEnv("TZ", "America/Los_Angeles"));
 
-const session = (number: number): Session => ({ id: number, campaignId: 1, number, date: "2026-12-08", title: "" });
+const session = (number: number): Session => ({ id: number, campaignId: 1, number, date: "2026-12-08", title: "", hasRecapMaterial: false });
 
 describe("sessionLabel", () => {
   it("includes the title only when there is one", () => {
@@ -36,5 +36,17 @@ describe("nextSession", () => {
   it("uses today's date where you are, even just after midnight", () => {
     expect(nextSession([], new Date(2027, 0, 1, 0, 5)).date).toBe("2027-01-01");
     expect(nextSession([], new Date(2027, 0, 1, 23, 55)).date).toBe("2027-01-01");
+  });
+});
+
+describe("deleteSessionQuestion", () => {
+  it("says what happens to the notes", () => {
+    expect(deleteSessionQuestion(session(3))).toBe("Delete session 3? Its notes stay, and move to the campaign.");
+  });
+
+  it("warns about a transcript or an unsaved recap", () => {
+    expect(deleteSessionQuestion({ ...session(3), hasRecapMaterial: true })).toBe(
+      "Delete session 3? Its notes stay, and move to the campaign. Its transcript and any unsaved recap are deleted.",
+    );
   });
 });

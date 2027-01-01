@@ -20,3 +20,9 @@ export function nextSession(sessions: Session[], today = new Date()): SessionDet
     title: "",
   };
 }
+
+/** What to ask before deleting a session, including what would go with it. */
+export function deleteSessionQuestion({ number, hasRecapMaterial }: Session): string {
+  const lost = hasRecapMaterial ? " Its transcript and any unsaved recap are deleted." : "";
+  return `Delete session ${number}? Its notes stay, and move to the campaign.${lost}`;
+}

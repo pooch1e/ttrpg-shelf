@@ -6,6 +6,7 @@ mod commands;
 use std::sync::Mutex;
 
 use commands::AppState;
+use shelf_assistant::{Keys, RunningRequests, SystemKeychain};
 use shelf_core::Catalogue;
 use tauri::Manager;
 
@@ -24,6 +25,10 @@ pub fn run() {
                 catalogue: Mutex::new(Catalogue::open(&db)?),
                 scanner: Mutex::new(Catalogue::open(&db)?),
             });
+            app.manage(RunningRequests::default());
+            app.manage(Keys::new(SystemKeychain {
+                service: app.config().identifier.clone(),
+            }));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -60,6 +65,7 @@ pub fn run() {
             commands::notes::create_note,
             commands::notes::update_note,
             commands::notes::move_note,
+            commands::notes::set_note_private,
             commands::notes::delete_note,
             commands::characters::list_characters,
             commands::characters::create_character,
@@ -67,6 +73,24 @@ pub fn run() {
             commands::characters::delete_character,
             commands::characters::get_encounter,
             commands::characters::save_encounter,
+            commands::providers::has_provider_key,
+            commands::providers::save_provider_key,
+            commands::providers::remove_provider_key,
+            commands::providers::check_provider_key,
+            commands::chat::get_brief,
+            commands::chat::set_brief,
+            commands::chat::get_chat,
+            commands::chat::clear_chat,
+            commands::chat::ask_assistant,
+            commands::providers::stop_assistant,
+            commands::recaps::get_recap,
+            commands::recaps::import_transcript,
+            commands::recaps::paste_transcript,
+            commands::recaps::delete_transcript,
+            commands::recaps::write_recap,
+            commands::recaps::save_recap_draft,
+            commands::recaps::delete_recap_draft,
+            commands::recaps::save_recap,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

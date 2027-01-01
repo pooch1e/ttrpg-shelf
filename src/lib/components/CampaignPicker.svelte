@@ -10,6 +10,7 @@
   import { onMount, type Snippet } from "svelte";
   import { createActionRunner } from "#lib/actions.svelte.ts";
   import { createCampaign, deleteCampaign, renameCampaign, type Campaign } from "#lib/api.ts";
+  import { forgetCampaign } from "#lib/assistant/forget.ts";
   import { activeCampaign, campaigns, chooseCampaign, loadCampaigns } from "#lib/campaigns.svelte.ts";
   import { confirmDelete } from "#lib/confirm-delete.ts";
   import { restoreFocus } from "#lib/focus.ts";
@@ -50,9 +51,10 @@
         plural(campaign.noteCount, "note"),
         plural(campaign.characterCount, "character"),
       ].join(", ");
-      const question = `Delete the campaign “${campaign.name}”? This also deletes what's in it: ${contents}. It can't be undone.`;
+      const question = `Delete the campaign “${campaign.name}”? This also deletes what's in it: ${contents}, and any chat and transcripts. It can't be undone.`;
       if (!(await confirmDelete("campaign", question))) return;
       await deleteCampaign(campaign.id);
+      forgetCampaign(campaign.id);
       await loadCampaigns();
       await restoreFocus(container);
     });

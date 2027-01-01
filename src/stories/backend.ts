@@ -14,10 +14,12 @@ import type {
   Session,
   SessionDetails,
 } from "#lib/api.ts";
+import { forgetCampaign } from "#lib/assistant/forget.ts";
 import { campaigns as campaignStore } from "#lib/campaigns.svelte.ts";
+import { mockAssistant, type AssistantData } from "./assistant-backend";
 import * as fixtures from "./fixtures";
 
-interface Data {
+interface Data extends AssistantData {
   campaigns?: Campaign[];
   sessions?: Session[];
   notes?: Note[];
@@ -29,9 +31,11 @@ interface Data {
 export function mockBackend(data: Data = {}) {
   let { campaigns, sessions, notes, characters, encounter } = structuredClone({ ...fixtures, ...data });
   let nextId = 100;
+  for (const { id } of campaigns) forgetCampaign(id);
   Object.assign(campaignStore, { list: [], loaded: false, chosenId: null });
 
   const commands: Record<string, (args: any) => unknown> = {
+    ...mockAssistant(data),
     list_campaigns: () => campaigns,
     create_campaign: ({ name }: { name: string }) => {
       campaigns = [...campaigns, { id: ++nextId, name, sessionCount: 0, noteCount: 0, characterCount: 0 }];
@@ -45,7 +49,7 @@ export function mockBackend(data: Data = {}) {
     },
     list_sessions: ({ campaignId }: Session) => sessions.filter((session) => session.campaignId === campaignId),
     create_session: ({ campaignId, details }: { campaignId: number; details: SessionDetails }) => {
-      sessions = [{ id: ++nextId, campaignId, ...details }, ...sessions];
+      sessions = [{ id: ++nextId, campaignId, hasRecapMaterial: false, ...details }, ...sessions];
       return nextId;
     },
     update_session: ({ id, details }: { id: number; details: SessionDetails }) => {
@@ -64,8 +68,8 @@ export function mockBackend(data: Data = {}) {
           `${note.title}\n${note.body}`.toLowerCase().includes(text.trim().toLowerCase()),
       ),
     create_note: ({ campaignId, sessionId, characterId }: Note) => {
-      const empty = { title: "", body: "", updatedAt: Date.now() / 1000 };
-      const note = { id: ++nextId, campaignId, sessionId, characterId, ...empty };
+      const empty = { title: "", body: "", updatedAt: Date.now() / 1000, isPrivate: false, recapFor: null };
+      const note: Note = { id: ++nextId, campaignId, sessionId, characterId, ...empty };
       notes = [note, ...notes];
       return note;
     },
@@ -74,6 +78,9 @@ export function mockBackend(data: Data = {}) {
     },
     move_note: ({ id, sessionId, characterId }: Note) => {
       notes = notes.map((note) => (note.id === id ? { ...note, sessionId, characterId } : note));
+    },
+    set_note_private: ({ id, isPrivate }: Note) => {
+      notes = notes.map((note) => (note.id === id ? { ...note, isPrivate } : note));
     },
     delete_note: ({ id }: Note) => {
       notes = notes.filter((note) => note.id !== id);

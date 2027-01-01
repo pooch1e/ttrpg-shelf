@@ -62,9 +62,9 @@ export const campaigns: Campaign[] = [
 ];
 
 export const sessions: Session[] = [
-  { id: 3, campaignId: 1, number: 3, date: "2026-12-15", title: "The drowned archive" },
-  { id: 2, campaignId: 1, number: 2, date: "2026-12-08", title: "" },
-  { id: 1, campaignId: 1, number: 1, date: "2026-12-01", title: "Salt and lanterns" },
+  { id: 3, campaignId: 1, number: 3, date: "2026-12-15", title: "The drowned archive", hasRecapMaterial: true },
+  { id: 2, campaignId: 1, number: 2, date: "2026-12-08", title: "", hasRecapMaterial: false },
+  { id: 1, campaignId: 1, number: 1, date: "2026-12-01", title: "Salt and lanterns", hasRecapMaterial: false },
 ];
 
 export const notes: Note[] = [
@@ -80,6 +80,8 @@ export const notes: Note[] = [
   sessionId: sessionId as number | null,
   characterId: index === 1 ? 1 : null,
   updatedAt: START - index * DAY,
+  isPrivate: index === 0,
+  recapFor: null,
 }));
 
 const stats = (text: string) =>

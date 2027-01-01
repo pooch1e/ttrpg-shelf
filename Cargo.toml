@@ -1,7 +1,8 @@
-# ttrpg-shelf Cargo workspace: the Tauri desktop shell plus the Tauri-free core library.
+# ttrpg-shelf Cargo workspace: the Tauri desktop shell plus two Tauri-free
+# libraries, the core and the assistant's connection to its providers.
 [workspace]
 resolver = "3"
-members = ["src-tauri", "crates/shelf-core"]
+members = ["src-tauri", "crates/shelf-core", "crates/shelf-assistant"]
 
 # Release profiles only take effect at the workspace root.
 # See https://tauri.app/concept/size/#cargo-configuration

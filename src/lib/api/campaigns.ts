@@ -23,6 +23,8 @@ export interface SessionDetails {
 export interface Session extends SessionDetails {
   id: number;
   campaignId: number;
+  /** A transcript or an unsaved recap, which would go if this were deleted. */
+  hasRecapMaterial: boolean;
 }
 
 export interface Note {
@@ -34,6 +36,10 @@ export interface Note {
   title: string;
   body: string;
   updatedAt: number;
+  /** Never sent to the assistant. */
+  isPrivate: boolean;
+  /** Who a saved recap is for, or null for any other note. */
+  recapFor: "players" | "gm" | null;
 }
 
 /** What a note is about, besides its campaign. */
@@ -64,4 +70,6 @@ export const createNote = (campaignId: number, links: NoteLinks) =>
 export const updateNote = (id: number, title: string, body: string) =>
   invoke<void>("update_note", { id, title, body });
 export const moveNote = (id: number, links: NoteLinks) => invoke<void>("move_note", { id, ...links });
+export const setNotePrivate = (id: number, isPrivate: boolean) =>
+  invoke<void>("set_note_private", { id, isPrivate });
 export const deleteNote = (id: number) => invoke<void>("delete_note", { id });

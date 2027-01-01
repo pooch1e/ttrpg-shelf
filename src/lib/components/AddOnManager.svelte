@@ -5,6 +5,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { isModuleOn, setModuleOn } from "#lib/module-choices.svelte.ts";
+  import { moduleSheet } from "#lib/module-sheet.svelte.ts";
   import { MODULES, type Module } from "#lib/modules.ts";
   import { Switch } from "#lib/ui/index.ts";
 
@@ -13,7 +14,11 @@
   const componentId = $props.id();
   let moduleList: HTMLElement;
 
-  onMount(() => moduleList.querySelector("input")?.focus());
+  onMount(() => {
+    // Settings can still be loading, so their heading is the first thing sure to be there.
+    const openSettings = moduleList.querySelector<HTMLElement>("details[open] summary");
+    (openSettings ?? moduleList.querySelector("input"))?.focus();
+  });
 </script>
 
 <p class="intro">Turning an add-on off hides its button and keeps its data.</p>
@@ -34,7 +39,7 @@
         <span class="description" id={`${componentId}-${id}`}>{description}</span>
       </label>
       {#if Settings}
-        <details>
+        <details open={moduleSheet.settingsId === id}>
           <summary aria-label={`${title} settings`}>Settings</summary>
           <div class="settings"><Settings /></div>
         </details>

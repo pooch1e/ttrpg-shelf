@@ -6,16 +6,21 @@ These decisions came out of a design grilling session in December 2026. Each one
 
 ```
 ttrpg-shelf/
-├── Cargo.toml            Cargo workspace root
-├── crates/shelf-core/    Pure Rust library: identity, scanning, catalogue (no Tauri)
-├── src-tauri/            Tauri 2 desktop shell: commands, app state, file streaming
-└── src/                  SvelteKit (static SPA) frontend, with pdf.js as the reader
+├── Cargo.toml                Cargo workspace root
+├── crates/shelf-core/        Pure Rust library: identity, scanning, catalogue (no Tauri)
+├── crates/shelf-assistant/   Claude and DeepSeek, and your keys for them (no Tauri)
+├── src-tauri/                Tauri 2 desktop shell: commands, app state, file streaming
+└── src/                      SvelteKit (static SPA) frontend, with pdf.js as the reader
 ```
 
 ```
  Svelte UI ──invoke()──▶ Tauri commands ──▶ shelf-core ──▶ SQLite (app data dir)
      │                                          │
      └── pdf.js ◀── byte ranges (read_book_range) ◀┴── linked library folders (read-only)
+
+ Assistant ──invoke()──▶ Tauri commands ──▶ shelf-core: builds the request
+     ▲                        │
+     └── Channel: text ◀── shelf-assistant ──HTTPS──▶ Claude or DeepSeek
 ```
 
 ## Decisions
@@ -45,6 +50,12 @@ ttrpg-shelf/
 | 21 | **Text saves on every keystroke**, with no delay and no Save button (`src/lib/saver.ts`, wrapped for editors by `src/lib/autosave.svelte.ts`). Changes made during a save are combined into one that follows it, and loading waits for saves to finish. | A delay would lose the last words when the sheet closes or the app quits. Combining them means a slow write never builds up a queue. |
 | 22 | **Characters have no built-in rules.** Stats are label and value pairs and sections are titled text, all defined by you and stored as JSON in the character's row. Duplicating a character is how you reuse a layout. | It fits D&D and Mothership equally well, with no system templates to maintain. A character is always loaded and saved whole, so separate tables for its fields would add work for no benefit. |
 | 23 | **Each campaign has one encounter**, saved whole after every change. The rules for order, ties and rounds are pure TypeScript (`src/lib/initiative.ts`). It's a tab in the Characters module and can roll dice itself. | Closing a module removes it from the page, so the encounter has to live elsewhere. Rolling there means it rarely needs the dice roller on screen too. |
+| 24 | **The assistant's requests are built by pure functions in `shelf-core`** and sent by a separate crate, `shelf-assistant`. Private notes are removed in one place, before anything else looks at the campaign. | What leaves your Mac is decided by code that tests can check without a network. `shelf-core` stays free of networking. |
+| 25 | **One client covers Claude and DeepSeek**, using Anthropic's Rust library with a different address, and there's no provider trait. The library is in beta, so its version is pinned. | DeepSeek accepts requests in Claude's format. A trait with one implementation would only add a layer; add it when a provider needs a second client. |
+| 26 | **API keys are kept in the macOS Keychain** and read once each time the app runs. No command gives one back to the web view, and the library's logging is left out of the build. | A key is worth money, so it mustn't be in the database, `localStorage` or a log. Reading it once means macOS asks for permission once for each key, not with every question. |
+| 27 | **A chat is saved as questions with their replies**, and only when a reply ends. A question that fails goes back in the box. | There's never half a pair to clean up. Each reply keeps how it ended, who wrote it and what it was given. |
+| 28 | **A running reply belongs to its campaign or session, not to the sheet** (`src/lib/assistant`). Deleting the campaign or session stops it. | Looking at a note shouldn't cost you a reply. SQLite reuses IDs, so a late reply could otherwise land in a new campaign. |
+| 29 | **A recap that isn't clearly in two parts goes entirely to the GM.** | A spoiler in the players' part can't be taken back. Moving text across by hand takes a moment. |
 
 ## Roadmap
 
@@ -68,7 +79,12 @@ ttrpg-shelf/
 **Characters** ✅
 - A module in the right-hand sheet (⌘K) for player characters with free-form stats, sections and linked notes, and an initiative tracker.
 
+**Assistant** ✅
+- A module in the right-hand sheet (⌘I) for chat that knows the campaign, and recaps written from a transcript, through Claude or DeepSeek. See the [spec](specs/assistant.md).
+- Still to do: try a real recording, and both companies with real keys.
+
 **Stretch goals**
+- Game invitations through Google Calendar. See the [spec](specs/game-invitations.md).
 - Cover thumbnails (drawn by pdf.js, cached on disk by Rust).
 - Full-text search.
 - Highlights and notes on PDF pages.

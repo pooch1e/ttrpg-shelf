@@ -43,6 +43,11 @@ pub fn move_note(
 }
 
 #[tauri::command]
+pub fn set_note_private(state: State<AppState>, id: i64, is_private: bool) -> CommandResult<()> {
+    Ok(catalogue(&state)?.set_note_private(id, is_private)?)
+}
+
+#[tauri::command]
 pub fn delete_note(state: State<AppState>, id: i64) -> CommandResult<()> {
     Ok(catalogue(&state)?.delete_note(id)?)
 }

@@ -1,10 +1,12 @@
 //! Catalogue — the SQLite store of everything Shelf knows: library roots and
-//! their books, tags, collections, campaigns, notes, characters and encounters.
+//! their books, tags, collections, campaigns, notes, characters, encounters
+//! and what the assistant writes.
 //! This file opens it; each submodule adds the methods for one kind of thing.
 
 mod books;
 mod campaigns;
 mod characters;
+mod chats;
 mod checks;
 mod collections;
 mod encounters;
@@ -13,8 +15,10 @@ mod folder_tree;
 mod json;
 mod labels;
 mod migrations;
+mod note_links;
 mod notes;
 mod query;
+mod recaps;
 mod rescan;
 mod roots;
 mod sessions;
@@ -23,6 +27,7 @@ mod tags;
 mod test_library;
 #[cfg(test)]
 mod test_records;
+mod transcripts;
 
 pub use books::{Book, SortKey};
 pub use campaigns::Campaign;
@@ -30,12 +35,14 @@ pub use characters::{Character, CharacterDetails, Section, Stat};
 pub use collections::Collection;
 pub use encounters::{Combatant, Encounter};
 pub use error::{Error, Result};
-pub use notes::{Note, NoteQuery};
+pub use notes::{Note, NoteQuery, RecapAudience};
 pub use query::{BookQuery, TagMode};
+pub use recaps::RecapDraft;
 pub use rescan::ScanReport;
 pub use roots::Root;
 pub use sessions::{Session, SessionDetails};
 pub use tags::{Tag, TagRef};
+pub use transcripts::TranscriptSummary;
 
 use std::path::Path;
 

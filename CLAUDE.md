@@ -14,7 +14,7 @@ At 200 lines, stop and find the abstraction. Split by responsibility, not by lin
 - **Rust:** make a submodule. When the tests are what makes a file long, move them to a `tests.rs` beside it.
 - Documentation, lock files and generated files are exempt.
 
-Some older files are still over the limit. Don't add to one: split it first, in a commit that only moves code.
+When a file has to be split before it can grow, do that first, in a commit that only moves code.
 
 ### 2. Red, green, red
 

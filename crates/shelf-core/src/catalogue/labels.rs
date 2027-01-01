@@ -50,3 +50,6 @@ impl Catalogue {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;

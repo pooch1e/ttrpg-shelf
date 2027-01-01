@@ -161,30 +161,6 @@ fn filters_combine() {
 }
 
 #[test]
-fn books_carry_their_tags_and_collections() {
-    let library = TaggedLibrary::new();
-    let shelf = library
-        .files
-        .catalogue
-        .create_collection("Shelf", None)
-        .unwrap()
-        .id;
-    library
-        .files
-        .catalogue
-        .add_to_collection(&library.ids(&["Borg"]), shelf)
-        .unwrap();
-    let borg = library
-        .files
-        .catalogue
-        .book(&library.ids(&["Borg"])[0])
-        .unwrap();
-    let names: Vec<_> = borg.tags.iter().map(|tag| tag.name.as_str()).collect();
-    assert_eq!(names, ["horror", "scifi"]);
-    assert!(borg.collection_ids.contains(&shelf));
-}
-
-#[test]
 fn missing_query_lists_only_missing_books() {
     let library = TaggedLibrary::new();
     fs::remove_file(library.files.dir.path().join("Dragons.pdf")).unwrap();

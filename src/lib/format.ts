@@ -19,3 +19,13 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 export function formatDate(unixSeconds: number | null): string {
   return unixSeconds == null ? "—" : dateFormat.format(new Date(unixSeconds * 1000));
 }
+
+/** Formats a YYYY-MM-DD day. Parsed by hand, because Date reads that form as UTC. */
+export function formatDay(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return dateFormat.format(new Date(year, month - 1, date));
+}
+
+export function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}

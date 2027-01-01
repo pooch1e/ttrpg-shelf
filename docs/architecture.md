@@ -41,6 +41,8 @@ ttrpg-shelf/
 | 17 | **Tag colours are worked out from the tag's name**, not stored. | Every tag is coloured from the start with no migration or colour picker. Renaming a tag can change its colour, and we accept that. |
 | 18 | **Add-ons are modules**: each has a button in the window's top right corner and opens in a sheet docked on the right. They're listed in `src/lib/modules.ts`, and one is open at a time. | The sheet opens where you clicked, as in Obsidian, and moves the page over instead of covering it. A new tool needs a component and one entry in the list. |
 | 19 | **Modules can be turned off** in the Add-ons screen, which opens in the same sheet but isn't a module itself, so it's always there. Choices are kept in `localStorage`, and only for modules someone has switched. It covers modules that ship with the app, not ones made by other people. | The corner shows only what you use. Saving only real choices means a module added later follows its own default. Running other people's code would first need a plugin format, permissions and sandboxing. |
+| 20 | **Campaigns, sessions and notes live in the catalogue database.** A note belongs to a campaign and optionally one of its sessions; deleting a session moves its notes to the campaign, and deleting a campaign deletes everything in it. Which campaign is active is kept in `localStorage`. | Notes aren't disposable like dice history. Every campaign module shares one set of campaigns. The active one is interface state, like the theme. |
+| 21 | **Text saves on every keystroke**, with no delay and no Save button (`src/lib/saver.ts`). Changes made during a save are combined into one that follows it, and loading waits for saves to finish. | A delay would lose the last words when the sheet closes or the app quits. A local write takes about a millisecond, and combining them means a slow one never builds up a queue. |
 
 ## Roadmap
 
@@ -57,8 +59,12 @@ ttrpg-shelf/
 **Add-on manager** ✅
 - An Add-ons screen in the right-hand sheet that lists every module with a switch, and has room for a module's own settings.
 
+**Notes** ✅
+- Campaigns, with numbered and dated sessions, shared by every module that needs them.
+- A module in the right-hand sheet (⌘J) for plain-text Markdown notes, filtered by session or text.
+
 **Stretch goals**
 - Cover thumbnails (drawn by pdf.js, cached on disk by Rust).
 - Full-text search.
-- Highlights and notes.
+- Highlights and notes on PDF pages.
 - R2 storage and a PWA for mobile, with lossy PDF compression as an option at that point.

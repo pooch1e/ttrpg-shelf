@@ -12,13 +12,19 @@ function scrollerAround(element: HTMLElement): HTMLElement {
   return scrollerAround(parent);
 }
 
-/** Attach to the element that grows. It starts at the end. */
+/** Attach to the element that grows. Attaching it moves to the end. */
 export function followEnd(content: HTMLElement) {
   const scroller = scrollerAround(content);
   let isFollowing = true;
+  let lastTop = scroller.scrollTop;
 
   const onscroll = () => {
-    isFollowing = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop < SLACK_IN_PIXELS;
+    const top = scroller.scrollTop;
+    const isAtEnd = scroller.scrollHeight - scroller.clientHeight - top < SLACK_IN_PIXELS;
+    // Being short of the end isn't enough to stop: more text can arrive before this runs.
+    if (top < lastTop) isFollowing = isAtEnd;
+    else if (isAtEnd) isFollowing = true;
+    lastTop = top;
   };
   const onclick = () => (isFollowing = false);
   const observer = new ResizeObserver(() => {

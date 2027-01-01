@@ -42,43 +42,52 @@
 {#if actions.error}<Callout alert>{actions.error}</Callout>{/if}
 
 {#if chat.isLoaded}
-  <div class="conversation" role="log" aria-label="Conversation" aria-busy={chat.reply.isWriting} {@attach followEnd}>
-    {#each chat.exchanges as exchange (exchange.id)}
-      <SavedExchange {campaignId} {exchange} />
-    {:else}
-      {#if !chat.reply.isWriting}
-        <p>Ask about this campaign, or for a place, a scene or somebody new. It knows your characters and notes.</p>
+  <div class="chat" {@attach followEnd}>
+    <div class="conversation" role="log" aria-label="Conversation" aria-busy={chat.reply.isWriting}>
+      {#each chat.exchanges as exchange (exchange.id)}
+        <SavedExchange {campaignId} {exchange} />
+      {:else}
+        {#if !chat.reply.isWriting}
+          <p>Ask about this campaign, or for a place, a scene or somebody new. It knows your characters and notes.</p>
+        {/if}
+      {/each}
+      {#if chat.reply.isWriting}
+        <!-- Follows on its own, so that asking something always brings its reply into view. -->
+        <div {@attach followEnd}>
+          <ChatExchange question={chat.askedQuestion} reply={chat.reply.text}>
+            <p>{chat.reply.text ? "Writing…" : "Thinking…"}</p>
+          </ChatExchange>
+        </div>
       {/if}
-    {/each}
-    {#if chat.reply.isWriting}
-      <ChatExchange question={chat.askedQuestion} reply={chat.reply.text}>
-        <p>{chat.reply.text ? "Writing…" : "Thinking…"}</p>
-      </ChatExchange>
-    {/if}
-    {#if chat.reply.problem}
-      <AssistantProblem
-        problem={chat.reply.problem}
-        provider={chat.reply.provider}
-        onretry={chat.send}
-        onsettings={openSettings}
-      />
-    {/if}
-    {#if chat.previousProviderName}
-      <Callout>
-        {chat.previousProviderName} wrote the last reply. Your next question also sends this chat to
-        {chosenProvider().company}. Choose New chat to avoid that.
-      </Callout>
-    {/if}
-  </div>
+      {#if chat.reply.problem}
+        <AssistantProblem
+          problem={chat.reply.problem}
+          provider={chat.reply.provider}
+          onretry={chat.send}
+          onsettings={openSettings}
+        />
+      {/if}
+      {#if chat.previousProviderName}
+        <Callout>
+          {chat.previousProviderName} wrote the last reply. Your next question also sends this chat to
+          {chosenProvider().company}. Choose New chat to avoid that.
+        </Callout>
+      {/if}
+    </div>
 
-  <NeedsKey><ChatComposer {chat} onnewchat={startNewChat} /></NeedsKey>
+    <NeedsKey><ChatComposer {chat} onnewchat={startNewChat} /></NeedsKey>
+  </div>
 {/if}
 
 <style>
+  .chat,
   .conversation {
     display: flex;
     flex: 1;
     flex-direction: column;
+  }
+
+  .conversation {
     gap: var(--space-4);
     padding: var(--space-2) 0;
   }

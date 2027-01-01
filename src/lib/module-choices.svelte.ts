@@ -22,9 +22,9 @@ function load(): Record<string, boolean> {
 /** Saved choices are untrusted: anything that isn't a plain on or off is dropped. */
 export function parseChoices(saved: string | null): Record<string, boolean> {
   try {
-    const value: unknown = JSON.parse(saved ?? "{}");
-    if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(([, on]) => typeof on === "boolean"));
+    const choices: unknown = JSON.parse(saved ?? "{}");
+    if (typeof choices !== "object" || choices === null || Array.isArray(choices)) return {};
+    return Object.fromEntries(Object.entries(choices).filter(([, isOn]) => typeof isOn === "boolean"));
   } catch {
     return {};
   }
@@ -35,9 +35,9 @@ export function isModuleOn({ id, startsOff = false }: Pick<Module, "id" | "start
 }
 
 /** Turning a module off also closes it, but never touches what it has saved. */
-export function setModuleOn(id: string, on: boolean) {
-  moduleChoices[id] = on;
-  if (!on && moduleSheet.openId === id) moduleSheet.openId = null;
+export function setModuleOn(id: string, isOn: boolean) {
+  moduleChoices[id] = isOn;
+  if (!isOn && moduleSheet.openId === id) moduleSheet.openId = null;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(moduleChoices));
   } catch {

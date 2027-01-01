@@ -93,6 +93,8 @@ describe.each(themes)("%s theme", (theme) => {
     ["accent-text", "bg-page"],
     ["accent-text", "bg-side"],
     ["line-check", "bg-page"],
+    ["line-check", "bg-side"],
+    ["accent", "bg-side"],
   ])("%s stands out from %s", (edge, surface) => {
     expect(contrast(edge, [surface], theme)).toBeGreaterThanOrEqual(3);
   });

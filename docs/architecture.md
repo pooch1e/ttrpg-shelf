@@ -40,6 +40,7 @@ ttrpg-shelf/
 | 16 | **Shelf has its own design system**, built on Obsidian's structure with Notion's tag colours. Tokens are in `src/lib/styles/tokens.css`, components in `src/lib/ui`, and Storybook documents both. See [`design-system/`](design-system/README.md). | Every screen shares one look in light and dark, and contrast is tested. Obsidian is a dense, sidebar-led desktop app like this one, so its sizes fit with few changes. |
 | 17 | **Tag colours are worked out from the tag's name**, not stored. | Every tag is coloured from the start with no migration or colour picker. Renaming a tag can change its colour, and we accept that. |
 | 18 | **Add-ons are modules**: each has a button in the window's top right corner and opens in a sheet docked on the right. They're listed in `src/lib/modules.ts`, and one is open at a time. | The sheet opens where you clicked, as in Obsidian, and moves the page over instead of covering it. A new tool needs a component and one entry in the list. |
+| 19 | **Modules can be turned off** in the Add-ons screen, which opens in the same sheet but isn't a module itself, so it's always there. Choices are kept in `localStorage`, and only for modules someone has switched. It covers modules that ship with the app, not ones made by other people. | The corner shows only what you use. Saving only real choices means a module added later follows its own default. Running other people's code would first need a plugin format, permissions and sandboxing. |
 
 ## Roadmap
 
@@ -52,6 +53,9 @@ ttrpg-shelf/
 
 **GM tools: dice roller** ✅
 - A module in the right-hand sheet (⌘D) with quick dice, advantage/disadvantage, dice notation with keep highest/lowest, and roll history. The dice spin in 3D with no 3D library: `src/lib/dice-3d.ts` works out the geometry and `src/lib/dice-render.ts` paints it on a canvas.
+
+**Add-on manager** ✅
+- An Add-ons screen in the right-hand sheet that lists every module with a switch, and has room for a module's own settings.
 
 **Stretch goals**
 - Cover thumbnails (drawn by pdf.js, cached on disk by Rust).

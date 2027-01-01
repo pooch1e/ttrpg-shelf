@@ -12,6 +12,7 @@ export { default as InlineEdit } from "./InlineEdit.svelte";
 export { default as SectionHeading } from "./SectionHeading.svelte";
 export { default as SegmentedControl } from "./SegmentedControl.svelte";
 export { default as Select } from "./Select.svelte";
+export { default as Switch } from "./Switch.svelte";
 export { default as Tag } from "./Tag.svelte";
 export { default as TextField } from "./TextField.svelte";
 export { default as Toast } from "./Toast.svelte";

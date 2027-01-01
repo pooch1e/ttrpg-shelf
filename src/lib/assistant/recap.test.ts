@@ -40,9 +40,7 @@ describe("recapFor", () => {
   it("loads what's saved", async () => {
     vi.mocked(api.getRecap).mockResolvedValueOnce({ transcript, draft, hasRecap: true });
     const recap = recapFor(session);
-    expect(recap.isLoaded).toBe(false);
     await recap.load();
-    expect(recap.isLoaded).toBe(true);
     expect(api.getRecap).toHaveBeenCalledExactlyOnceWith(session.id);
     expect(recap).toMatchObject({ transcript, draft, hasRecap: true });
   });
@@ -100,13 +98,16 @@ describe("writing", () => {
     expect(api.writeRecap).toHaveBeenCalledOnce();
   });
 
-  it("keeps the old draft when it fails", async () => {
-    vi.mocked(api.getRecap).mockResolvedValue({ ...EMPTY, transcript, draft });
+  it("goes back to the old draft when it fails, with the edits made to it", async () => {
+    const edited = { ...draft, players: "Previously, and edited" };
+    vi.mocked(api.getRecap).mockResolvedValueOnce({ ...EMPTY, transcript, draft });
+    vi.mocked(api.getRecap).mockResolvedValueOnce({ ...EMPTY, transcript, draft: edited });
     vi.mocked(api.writeRecap).mockRejectedValueOnce({ kind: "tooLong" });
     const recap = recapFor(session);
+    await recap.load();
     await recap.write();
     expect(recap.reply.problem).not.toBeNull();
-    expect(recap.draft).toEqual(draft);
+    expect(recap.draft).toEqual(edited);
   });
 });
 
@@ -119,6 +120,23 @@ describe("the draft", () => {
     await recap.save();
     expect(api.saveRecap).toHaveBeenCalledExactlyOnceWith(session.id);
     expect(recap).toMatchObject({ draft: null, hasRecap: true });
+  });
+
+  it("is saved or thrown away only once the last edit to it has landed", async () => {
+    const recap = recapFor(session);
+    for (const [finish, command] of [
+      [recap.save, api.saveRecap],
+      [recap.discardDraft, api.deleteRecapDraft],
+    ] as const) {
+      let finishSaving = () => {};
+      createSaver(() => new Promise<void>((resolve) => (finishSaving = resolve)), () => {})("edit");
+      const finishing = finish();
+      await Promise.resolve();
+      expect(command).not.toHaveBeenCalled();
+      finishSaving();
+      await finishing;
+      expect(command).toHaveBeenCalledOnce();
+    }
   });
 
   it("can be thrown away", async () => {

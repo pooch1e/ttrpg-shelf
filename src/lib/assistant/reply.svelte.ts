@@ -11,6 +11,7 @@ type Write<Result> = (request: ReplyRequest, onText: (text: string) => void) => 
 export function createReply() {
   let text = $state("");
   let runningId = $state<string | null>(null);
+  let provider = $state.raw(chosenProvider());
   let problem = $state.raw<Problem | null>(null);
 
   return {
@@ -21,13 +22,17 @@ export function createReply() {
     get isWriting() {
       return runningId !== null;
     },
+    /** Who was asked last, which can differ from who's chosen now. */
+    get provider() {
+      return provider;
+    },
     get problem() {
       return problem;
     },
     /** Gives back what `write` does, or null if it failed or one is already running. */
     async run<Result>(write: Write<Result>): Promise<Result | null> {
       if (runningId !== null) return null;
-      const provider = chosenProvider();
+      provider = chosenProvider();
       const id = crypto.randomUUID();
       runningId = id;
       text = "";

@@ -23,13 +23,11 @@ const EMPTY: SessionRecap = { transcript: null, draft: null, hasRecap: false };
 
 function createRecap(session: RecapSession) {
   let contents = $state.raw<SessionRecap>(EMPTY);
-  let isLoaded = $state(false);
   const reply = createReply();
 
   async function load() {
     await savesFinished();
     contents = await getRecap(session.id);
-    isLoaded = true;
   }
 
   return {
@@ -42,9 +40,6 @@ function createRecap(session: RecapSession) {
     },
     get hasRecap() {
       return contents.hasRecap;
-    },
-    get isLoaded() {
-      return isLoaded;
     },
     reply,
     load,
@@ -65,8 +60,12 @@ function createRecap(session: RecapSession) {
       await reply.run(async (request, onText) => {
         // An edit to the old draft that's still being saved would replace the new one.
         await savesFinished();
-        await writeRecap(session, request, onText);
-        await load();
+        try {
+          await writeRecap(session, request, onText);
+        } finally {
+          // Without a new draft, the old one comes back, and it may have been edited.
+          await load();
+        }
       });
     },
     async discardDraft() {

@@ -8,6 +8,7 @@ import MessageSquareText from "@lucide/svelte/icons/message-square-text";
 import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import Users from "@lucide/svelte/icons/users";
 import type { Component } from "svelte";
+import Assistant from "#lib/components/Assistant.svelte";
 import AssistantSettings from "#lib/components/AssistantSettings.svelte";
 import Characters from "#lib/components/Characters.svelte";
 import DiceRoller from "#lib/components/DiceRoller.svelte";
@@ -62,7 +63,7 @@ export const MODULES: Module[] = [
     description: "Ask about your campaign, describe a scene or write a recap. Needs a Claude or DeepSeek key.",
     icon: MessageSquareText,
     shortcut: "i",
-    content: AssistantSettings,
+    content: Assistant,
     startsOff: true,
     settings: AssistantSettings,
   },

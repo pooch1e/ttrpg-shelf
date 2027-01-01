@@ -14,6 +14,7 @@ import type {
   Session,
   SessionDetails,
 } from "#lib/api.ts";
+import { forgetCampaign } from "#lib/assistant/forget.ts";
 import { campaigns as campaignStore } from "#lib/campaigns.svelte.ts";
 import { mockAssistant, type AssistantData } from "./assistant-backend";
 import * as fixtures from "./fixtures";
@@ -30,6 +31,7 @@ interface Data extends AssistantData {
 export function mockBackend(data: Data = {}) {
   let { campaigns, sessions, notes, characters, encounter } = structuredClone({ ...fixtures, ...data });
   let nextId = 100;
+  for (const { id } of campaigns) forgetCampaign(id);
   Object.assign(campaignStore, { list: [], loaded: false, chosenId: null });
 
   const commands: Record<string, (args: any) => unknown> = {

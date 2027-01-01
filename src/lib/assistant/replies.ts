@@ -16,7 +16,7 @@ export function describeEnding(ending: Ending, providerName: string): string | n
     case "interrupted":
       return `Cut short, because the connection to ${providerName} was lost.`;
     case "declined":
-      return `${providerName} declined to go on. Different wording may help.`;
+      return `${providerName} declined to write this. Different wording may help.`;
   }
 }
 

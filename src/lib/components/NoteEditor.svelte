@@ -19,6 +19,7 @@
   import { createAutosave } from "#lib/autosave.svelte.ts";
   import { UNNAMED_CHARACTER } from "#lib/characters.ts";
   import EditorFrame from "#lib/components/EditorFrame.svelte";
+  import NotePrivacy from "#lib/components/NotePrivacy.svelte";
   import { confirmDelete } from "#lib/confirm-delete.ts";
   import { sessionLabel } from "#lib/sessions.ts";
   import { IconButton, Select, TextArea, TextField } from "#lib/ui/index.ts";
@@ -98,6 +99,7 @@
       bind:value={() => String(links.characterId ?? ""), (value) => changeLinks({ characterId: Number(value) || null })}
     />
   {/if}
+  <NotePrivacy {note} />
   <TextArea
     label="Note"
     placeholder="Write in Markdown"

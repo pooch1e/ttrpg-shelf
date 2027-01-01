@@ -89,6 +89,7 @@ describe("createReply", () => {
     expect(await running).toBeNull();
     expect(reply.isWriting).toBe(false);
     expect(reply.problem?.text).toBe("Claude is too busy to answer right now.");
+    expect(reply.provider.name).toBe("Claude");
     void reply.run(slowWrite().write);
     expect(reply.problem).toBeNull();
   });

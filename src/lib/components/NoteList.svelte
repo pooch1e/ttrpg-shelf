@@ -1,5 +1,6 @@
 <!--
-  NoteList — notes as rows with their title, session and first words. A row
+  NoteList — notes as rows with their title, session, first words and whether
+  they're private. A row
   opens its note.
 -->
 <script lang="ts">
@@ -17,9 +18,9 @@
   /** The row shows one line, so a very long note is cut short to keep the list quick. */
   const PREVIEW_LENGTH = 200;
 
-  function sessionName(note: Note): string | undefined {
-    const session = sessions.find(({ id }) => id === note.sessionId);
-    return session && `Session ${session.number}`;
+  function noteFact({ sessionId, isPrivate }: Note): string {
+    const session = sessions.find(({ id }) => id === sessionId);
+    return [session && `Session ${session.number}`, isPrivate && "Private"].filter(Boolean).join(" · ");
   }
 </script>
 
@@ -27,7 +28,7 @@
   {#each notes as note (note.id)}
     <ListRow
       title={note.title || "Untitled note"}
-      fact={sessionName(note)}
+      fact={noteFact(note)}
       detail={note.body.slice(0, PREVIEW_LENGTH) || "Empty"}
       onopen={() => onopen(note)}
     />

@@ -130,6 +130,7 @@ describe("sending", () => {
     await vi.waitFor(() => expect(api.askAssistant).toHaveBeenCalled());
     expect(api.askAssistant).toHaveBeenCalledOnce();
     expect(chat.question).toBe("Second");
+    expect(chat.askedQuestion).toBe("First");
   });
 
   it("doesn't lose a reply that finishes while the chat is loading again", async () => {

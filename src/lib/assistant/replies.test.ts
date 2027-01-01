@@ -14,7 +14,7 @@ describe("describeEnding", () => {
     expect(describeEnding("cutShort", "Claude")).toBe("Cut short, because it reached the length limit.");
     expect(describeEnding("interrupted", "Claude")).toBe("Cut short, because the connection to Claude was lost.");
     expect(describeEnding("declined", "DeepSeek")).toBe(
-      "DeepSeek declined to go on. Different wording may help.",
+      "DeepSeek declined to write this. Different wording may help.",
     );
   });
 });

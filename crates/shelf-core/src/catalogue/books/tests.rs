@@ -1,6 +1,8 @@
 //! Tests for books: sorting, finding their files, and unknown ids.
 
-use crate::catalogue::test_library::TestLibrary;
+use std::fs;
+
+use crate::catalogue::test_library::{TestLibrary, id_of, library};
 use crate::catalogue::{BookQuery, Error, SortKey};
 
 #[test]
@@ -57,4 +59,18 @@ fn book_path_points_at_the_file() {
         .id
         .clone();
     assert_eq!(library.catalogue.book_path(&id).unwrap(), path);
+}
+
+#[test]
+fn forgetting_a_missing_book_removes_its_links() {
+    let (dir, mut cat) = library(&["Gone.pdf"]);
+    let id = id_of(&cat, "Gone");
+    cat.tag_books(std::slice::from_ref(&id), "x").unwrap();
+    assert!(matches!(cat.forget_book(&id), Err(Error::BookNotFound(_))));
+
+    fs::remove_file(dir.path().join("Gone.pdf")).unwrap();
+    cat.rescan(2).unwrap();
+    cat.forget_book(&id).unwrap();
+    assert!(cat.book(&id).is_err());
+    assert!(cat.tags().unwrap().is_empty());
 }

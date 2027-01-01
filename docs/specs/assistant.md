@@ -3,7 +3,7 @@
 An add-on that knows your campaign. It answers questions and writes descriptions during a game, and turns a recording of the last session into a recap for the next one.
 
 - **Issue:** [#10](https://github.com/pooch1e/ttrpg-shelf/issues/10)
-- **Status:** agreed, not started
+- **Status:** slices 1 to 5 built. Not yet tried with a real key, on a Mac or with a real recording. See [What's left](#whats-left)
 - **Related:** [Game invitations](game-invitations.md), which can include the player recap
 
 ## The problem
@@ -26,7 +26,7 @@ These were agreed in a design session in January 2027.
 | # | Decision | Why |
 |---|---|---|
 | 1 | **Another app records and transcribes.** Shelf imports the text. | Long recordings, microphone permission and speech models are most of the work, and good free apps already do it. This proves recaps are useful first. |
-| 2 | **Claude and DeepSeek**, chosen in settings, each with your own API key. | You can compare writing and price. See [Privacy](#privacy) for how they differ. |
+| 2 | **Claude and DeepSeek**, chosen in settings, each with your own API key. | You can compare writing and price. Both are open for chat and recaps. See [Privacy](#privacy) for how they differ. |
 | 3 | **One add-on with two tabs**, like Characters and Initiative. | The jobs share a campaign and a provider, but a recap is a document to edit and a chat is a conversation. |
 | 4 | **Replies and recaps are saved as notes** in the existing database, not as JSON files. | Notes can already be searched, edited and linked. A second copy would need keeping in step. |
 | 5 | **Every note is sent with a question, except those marked private.** | A campaign's text is small and cheap to send, and the assistant can't recall what it wasn't given. |
@@ -163,9 +163,9 @@ Credits have to be claimed on claude.ai first, and unused ones expire each month
 | One question with a 50,000-token campaign | about 0.5¢ | about 10¢ | about 0.8¢ |
 | One recap of a 60,000-token transcript | about 0.7¢ | about 14¢ | about 1¢ |
 
-[Claude prices](https://platform.claude.com/docs/en/about-claude/pricing) were checked on 1 January 2027. [DeepSeek's](https://api-docs.deepseek.com/quick_start/pricing/) came from search results, so check them again before building. Token counts are estimates: four hours of talk is roughly 36,000 words.
+[Claude prices](https://platform.claude.com/docs/en/about-claude/pricing) were checked on 1 January 2027. [DeepSeek's](https://api-docs.deepseek.com/quick_start/pricing/) came from search results, so check them before relying on them. Token counts are estimates: four hours of talk is roughly 36,000 words.
 
-- **Haiku costs five times more once a request passes 100,000 tokens**, so requests are kept under 90,000 by default.
+- **Haiku costs five times more once a request passes 100,000 tokens**, so questions are kept under 90,000. A recap can need more, and is allowed up to 600,000. Both companies' models take a million. DeepSeek's figure came from search results.
 - Claude charges a tenth of the price for text it has seen in the last five minutes. Putting the campaign first and the conversation after it makes follow-up questions cheaper.
 
 ## Privacy
@@ -178,13 +178,14 @@ Campaign text, and your friends' words in a transcript, go to the company you ch
 | Keeps API text | [Not by default](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) for Haiku and Sonnet | No time limit was found |
 | Where | Not checked | China |
 
-Claude's terms and retention page were checked on 1 January 2027. DeepSeek's details came from search results, so read its policy before building.
+Claude's terms and retention page were checked on 1 January 2027. DeepSeek's details came from search results, so read its policy before using it.
 
 So:
 
 - Nothing is sent until you've added a key and pressed a button.
 - **Write recap** names the company receiving the transcript, every time.
-- Private notes, players' email addresses, PDFs and other campaigns are never sent.
+- Private notes, PDFs and other campaigns are never sent. Nor is an email address typed as a player's name.
+- Players' names go with a transcript, to help tell who is speaking. Chat doesn't send them.
 - Changing provider part-way through a chat sends the earlier messages to the new one. Shelf says so, and offers **New chat**.
 - Marking a note private doesn't remove it from a chat that already quoted it. Shelf says that too.
 - Get everyone's agreement before recording. The Recap tab has a reminder.
@@ -201,8 +202,8 @@ So:
 ```
 
 - **Building the request is a pure function in `shelf-core`.** It takes the campaign's records, the conversation and a size limit, and returns the text to send plus the list shown under **Used**. No network, so it's quick to test.
-- **Talking to providers is a new crate, `shelf-assistant`.** It has one trait: send this request, give me text as it arrives, stop when told. `shelf-core` stays free of networking.
-- **One client may cover both providers.** DeepSeek [accepts requests in Claude's format](https://api-docs.deepseek.com/guides/anthropic_api/), and the [official Rust library](https://crates.io/crates/anthropic) is the first thing to try. It's in beta, so pin its version. If DeepSeek doesn't work through it, the trait leaves room for a second client.
+- **Talking to providers is a new crate, `shelf-assistant`.** It sends a request, passes on text as it arrives, and stops when told. `shelf-core` stays free of networking.
+- **One client covers both providers.** DeepSeek [accepts requests in Claude's format](https://api-docs.deepseek.com/guides/anthropic_api/), so both go through the [official Rust library](https://crates.io/crates/anthropic). It's in beta, so its version is pinned. If DeepSeek turns out not to work through it, add a second client and a trait for the two to share.
 - **Requests are sent from Rust.** The key goes from the settings box to the Keychain once and never comes back to the web view. Settings only learn whether a key exists.
 - **Replies stream through a Tauri `Channel`.** Each request has an ID, which **Stop** uses to cancel it.
 - **Only visible text is kept and sent back** in a conversation. Claude's hidden reasoning is tied to the exact text before it, which changes whenever you edit a note.
@@ -218,7 +219,7 @@ In this order, so the unchanging part comes first:
 5. Other notes that aren't private.
 6. The conversation, then the new question.
 
-If it's over the limit, notes are dropped first: those sharing no words with the question, oldest first. Then the oldest messages go. The brief, characters and recaps always stay. Anything dropped is listed under **Used**. A vector database isn't needed at this size.
+If it's over the limit, things are left out in this order, oldest first: notes sharing no words with the question, earlier messages, the other notes, then recaps. The brief and characters always stay. Anything left out is listed under **Used**. A vector database isn't needed at this size.
 
 Notes and transcripts are treated as reference, not instructions. As the assistant has no tools, the worst a hostile line in a transcript can do is produce a bad draft.
 
@@ -232,14 +233,14 @@ All in the existing database, as one or more migrations added to the end of the 
 | `notes.is_private` | Yes or no | No to start |
 | `notes.recap_for` | Empty, `players` or `gm` | At most one of each per session. Moving a recap to another session makes it an ordinary note |
 | `transcripts` | One per session: text, file name, when imported | Deleted with its session, and the warning must say so |
-| `recap_drafts` | One per session: both parts | Removed once saved |
-| `chat_messages` | Campaign, who wrote it, text, when | Deleted with the campaign |
+| `recap_drafts` | One per session: both parts, and how the reply ended | Removed once saved |
+| `chat_exchanges` | Campaign, question, reply, how it ended, provider, what was sent | Saved once a reply ends. Deleted with the campaign |
 
 The provider and model are kept in `localStorage`, like other interface choices. Keys are only ever in the Keychain.
 
 ## Slices
 
-Each one works on its own and can be its own pull request.
+Each one works on its own. Slices 1 to 5 were built together. A ticked box was checked in the running app, on Linux, against a stand-in for both companies.
 
 ### 0. Try it by hand
 
@@ -257,11 +258,11 @@ If the transcript is unusable, stop and rethink slices 4 and 5. Chat doesn't dep
 
 *Blocked by: nothing.*
 
-- [ ] The add-on is off at first, and its settings are on the Add-ons screen.
-- [ ] I can save, test, replace and remove a key for each provider.
-- [ ] A bad key, no credit and no network each give a different, readable message.
-- [ ] The key is never in `shelf.db`, `localStorage`, logs or anything sent back to the web view.
-- [ ] The Keychain works under `npm run tauri dev` without asking again after every rebuild, or the workaround is written down.
+- [x] The add-on is off at first, and its settings are on the Add-ons screen.
+- [x] I can save, test, replace and remove a key for each provider.
+- [x] A bad key, no credit and no network each give a different, readable message.
+- [x] The key is never in `shelf.db`, `localStorage`, logs or anything sent back to the web view.
+- [ ] The Keychain works under `npm run tauri dev` without asking again after every rebuild, or the workaround is written down. The README says to choose **Always Allow**, which needs trying on a Mac.
 
 ### 2. Ask for a description
 
@@ -269,42 +270,42 @@ If the transcript is unusable, stop and rethink slices 4 and 5. Chat doesn't dep
 
 Chat, with the campaign brief but no notes yet.
 
-- [ ] Replies appear as they're written, and I can stop one and keep what arrived.
-- [ ] A failed request keeps what I typed.
-- [ ] The place, scene, NPC and recall buttons start a prompt without sending it.
-- [ ] I can save a reply as a note, or copy it.
-- [ ] The chat is there after a restart, separate for each campaign, and **New chat** clears it.
-- [ ] Switching provider needs only a settings change.
+- [x] Replies appear as they're written, and I can stop one and keep what arrived.
+- [x] A failed request keeps what I typed.
+- [x] The place, scene, NPC and recall buttons start a prompt without sending it.
+- [x] I can save a reply as a note, or copy it.
+- [x] The chat is there after a restart, separate for each campaign, and **New chat** clears it.
+- [x] Switching provider needs only a settings change.
 
 ### 3. Chat that knows the campaign
 
 *Blocked by: 2.*
 
-- [ ] I can mark a note private, and see which notes are.
-- [ ] Asking about an NPC from my notes gives an answer that uses them.
-- [ ] A private note is never in a request, which a test proves.
-- [ ] **Used** lists what was sent and what was left out.
-- [ ] A campaign over the size limit still works.
+- [x] I can mark a note private, and see which notes are.
+- [ ] Asking about an NPC from my notes gives an answer that uses them. The notes are sent; the answer needs a real key.
+- [x] A private note is never in a request, which a test proves.
+- [x] **Used** lists what was sent and what was left out.
+- [x] A campaign over the size limit still works.
 
 ### 4. Import a transcript
 
 *Blocked by: nothing, though it's only useful with 5.*
 
-- [ ] I can import a `.txt` or `.md` file, or paste text, for a session.
-- [ ] I can replace or delete it. Deleting its session warns me that it goes too.
-- [ ] A four-hour transcript doesn't freeze the app.
-- [ ] A file that isn't text gives a readable error.
+- [x] I can import a `.txt` or `.md` file, or paste text, for a session.
+- [x] I can replace or delete it. Deleting its session warns me that it goes too.
+- [x] A four-hour transcript doesn't freeze the app.
+- [x] A file that isn't text gives a readable error.
 
 ### 5. Write a recap
 
 *Blocked by: 1 and 4.*
 
-- [ ] One press drafts a player part and a GM part, which I can edit.
-- [ ] The company receiving the transcript is named before I press it.
-- [ ] Nothing becomes a note until I save.
-- [ ] Saved recaps are marked, and later chats use them. This needs slice 3.
-- [ ] A recap with no clear split never puts anything in the player part.
-- [ ] Shelf asks before replacing a recap.
+- [x] One press drafts a player part and a GM part, which I can edit.
+- [x] The company receiving the transcript is named before I press it.
+- [x] Nothing becomes a note until I save.
+- [x] Saved recaps are marked, and later chats use them. This needs slice 3.
+- [x] A recap with no clear split never puts anything in the player part.
+- [x] Shelf asks before replacing a recap.
 
 ## Testing
 
@@ -326,10 +327,24 @@ Test through the highest layer that doesn't need the network, and never call a r
 - The assistant changing notes or characters.
 - Web search, images, voice replies and live suggestions during play.
 - Exporting a campaign to JSON. It would be useful, but it's a separate feature.
-- Models that run on your Mac. The provider trait leaves room for one.
+- Models that run on your Mac. It would need its own client.
+
+## What's left
+
+1. **Slice 0**, above. It shows whether a real recording makes a usable transcript.
+2. **Try both companies with real keys.** DeepSeek through Anthropic's library is the least certain part. **Test** in settings is the quickest check.
+3. **Try the Keychain on a Mac**, including after a rebuild.
+4. **Judge the writing**, and change the prompts in `crates/shelf-core/src/assistant/instructions.rs` if it's poor.
+
+Sonnet can hand a question it declines to another model. That's switched off, and Shelf just says that it declined. It's worth adding if horror games meet this often.
+
+## Answered since
+
+| Question | Answer |
+|---|---|
+| Should recaps be Claude-only, as players' words would go to DeepSeek? | No. Both stay open for chat and recaps. **Write recap** always names the company. |
+| How much text does `deepseek-flash` take at once? | A million tokens, from search results. |
 
 ## Still to answer
 
-1. Are you happy for your players' words to go to DeepSeek, or should recaps be Claude-only?
-2. How much text does `deepseek-flash` accept at once? It sets the size limit for that provider.
-3. Should characters be able to be private too? For now they're always sent.
+- Should characters be able to be private too? For now they're always sent.

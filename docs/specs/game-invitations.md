@@ -107,7 +107,7 @@ Shelf isn't a published app, so you create your own Google sign-in details. It s
                                   └── sign-in tokens from the macOS Keychain
 ```
 
-- **A new crate, `shelf-google`**, holds the sign-in, Calendar and Gmail calls behind a small trait, as the assistant does for providers.
+- **A new crate, `shelf-google`**, holds the sign-in, Calendar and Gmail calls, as `shelf-assistant` does for providers.
 - **Signing in** uses [Google's flow for desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app): the system browser, a temporary address on this Mac to return to, and PKCE. Google doesn't treat a desktop client's secret as secret, but it goes in the Keychain with the tokens anyway.
 - **Ask for as little as possible.** `calendar.events.owned` lets Shelf manage events on calendars you own. Slice 3 adds `gmail.send`, which can send but not read mail. It's asked for only when you turn that on.
 - **Sending invitations** is an [event with guests](https://developers.google.com/workspace/calendar/api/v3/reference/events/insert) and `sendUpdates` set to `all`. Each guest's `responseStatus` gives their reply.

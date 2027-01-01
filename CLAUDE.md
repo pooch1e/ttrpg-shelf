@@ -55,6 +55,7 @@ npm test
 npm run check
 npm run build
 cargo test -p shelf-core
+cargo test -p shelf-assistant
 cargo clippy --workspace --all-targets
 ```
 

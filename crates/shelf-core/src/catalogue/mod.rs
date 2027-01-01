@@ -31,7 +31,7 @@ pub use characters::{Character, CharacterDetails, Section, Stat};
 pub use collections::Collection;
 pub use encounters::{Combatant, Encounter};
 pub use error::{Error, Result};
-pub use notes::{Note, NoteQuery};
+pub use notes::{Note, NoteQuery, RecapAudience};
 pub use query::{BookQuery, TagMode};
 pub use rescan::ScanReport;
 pub use roots::Root;

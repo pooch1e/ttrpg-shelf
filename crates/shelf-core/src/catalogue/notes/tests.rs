@@ -138,3 +138,28 @@ fn a_deleted_note_is_gone() {
         assert!(matches!(result, Err(Error::NoteNotFound(_))));
     }
 }
+
+#[test]
+fn a_note_can_be_made_private_without_moving_in_the_list() {
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    let campaign = catalogue.create_campaign("c").unwrap();
+    let older = catalogue.create_note(campaign, None, None, 1).unwrap();
+    let newer = catalogue.create_note(campaign, None, None, 2).unwrap();
+    assert!(!older.is_private);
+
+    catalogue.set_note_private(older.id, true).unwrap();
+    assert!(catalogue.note(older.id).unwrap().is_private);
+    assert!(!catalogue.note(newer.id).unwrap().is_private);
+    assert_eq!(
+        ids(&catalogue, &NoteQuery::campaign(campaign)),
+        [newer.id, older.id]
+    );
+    catalogue.update_note(older.id, "Title", "Body", 3).unwrap();
+    assert!(catalogue.note(older.id).unwrap().is_private);
+    catalogue.set_note_private(older.id, false).unwrap();
+    assert!(!catalogue.note(older.id).unwrap().is_private);
+    assert!(matches!(
+        catalogue.set_note_private(99, true),
+        Err(Error::NoteNotFound(99))
+    ));
+}

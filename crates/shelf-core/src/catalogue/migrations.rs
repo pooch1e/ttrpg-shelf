@@ -94,6 +94,37 @@ pub(super) const MIGRATIONS: &[M<'static>] = &[
         character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL;
     CREATE INDEX notes_character ON notes(character_id);",
     ),
+    M::up(
+        "ALTER TABLE campaigns ADD COLUMN brief TEXT NOT NULL DEFAULT '';
+    ALTER TABLE notes ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE notes ADD COLUMN recap_for TEXT CHECK (recap_for IN ('players', 'gm'));
+    CREATE UNIQUE INDEX notes_recap ON notes(session_id, recap_for)
+        WHERE recap_for IS NOT NULL;
+    CREATE TABLE chat_exchanges (
+        id          INTEGER PRIMARY KEY,
+        campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        question    TEXT    NOT NULL,
+        reply       TEXT    NOT NULL,
+        ending      TEXT    NOT NULL,
+        provider    TEXT    NOT NULL,
+        sources     TEXT    NOT NULL,
+        created_at  INTEGER NOT NULL
+    );
+    CREATE INDEX chat_exchanges_campaign ON chat_exchanges(campaign_id);
+    CREATE TABLE transcripts (
+        session_id  INTEGER PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+        file_name   TEXT    NOT NULL,
+        text        TEXT    NOT NULL,
+        word_count  INTEGER NOT NULL,
+        imported_at INTEGER NOT NULL
+    );
+    CREATE TABLE recap_drafts (
+        session_id INTEGER PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
+        players    TEXT    NOT NULL,
+        gm         TEXT    NOT NULL,
+        ending     TEXT    NOT NULL
+    );",
+    ),
 ];
 
 #[cfg(test)]

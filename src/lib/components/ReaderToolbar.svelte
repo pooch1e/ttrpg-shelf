@@ -45,6 +45,16 @@
   let draft = $derived(String(page));
   let loading = $derived(pageCount === 0);
 
+  /**
+   * The page box selects its number when focused, so typing replaces it. A click
+   * would then place the cursor and undo that, so the first one only focuses.
+   */
+  function focusWithoutCursor(event: MouseEvent & { currentTarget: HTMLInputElement }) {
+    if (document.activeElement === event.currentTarget) return;
+    event.preventDefault();
+    event.currentTarget.focus();
+  }
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
     const target = Number.parseInt(draft, 10);
@@ -69,7 +79,8 @@
       label="Page number"
       inputmode="numeric"
       bind:value={draft}
-      onfocus={(e) => e.currentTarget.select()}
+      onfocus={(event) => event.currentTarget.select()}
+      onmousedown={focusWithoutCursor}
       disabled={loading}
     />
     <span>of {pageCount || "–"}</span>

@@ -19,7 +19,7 @@
 <ul>
   {#each roots as { id, path } (id)}
     <li>
-      <span class="path" title={path}>{path}</span>
+      <span class="path" title={path}><bdi dir="ltr">{path}</bdi></span>
       <Button variant="ghost" aria-label={`Remove ${path}`} onclick={() => onremove(id)} disabled={isScanning}>
         Remove
       </Button>
@@ -51,6 +51,7 @@
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
+    /* Puts the cut at the start. The path itself stays left to right, or its first slash moves to the end. */
     direction: rtl;
   }
 </style>

@@ -10,7 +10,7 @@
 
   interface Props {
     books: Book[];
-    selected: Set<string>;
+    selected: ReadonlySet<string>;
     /** A click anywhere on the row; the event carries ⌘ and Shift. */
     onrowclick: (event: MouseEvent, index: number) => void;
     ontoggle: (index: number) => void;

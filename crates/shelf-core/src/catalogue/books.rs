@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use rusqlite::{OptionalExtension, Row, params};
 use serde::Serialize;
 
-use super::{Catalogue, Error, Result, TagRef};
+use super::{Catalogue, Error, Result, TagRef, ensure_row_changed};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -69,9 +69,7 @@ impl Catalogue {
             "DELETE FROM books WHERE id = ?1 AND missing = 1",
             params![id],
         )?;
-        if deleted == 0 {
-            return Err(Error::BookNotFound(id.to_owned()));
-        }
+        ensure_row_changed(deleted, Error::BookNotFound(id.to_owned()))?;
         self.conn.execute(
             "DELETE FROM tags WHERE id NOT IN (SELECT tag_id FROM book_tags)",
             [],
@@ -92,10 +90,7 @@ impl Catalogue {
             &format!("UPDATE books SET {set} WHERE id = ?1"),
             params![id, value],
         )?;
-        if changed == 0 {
-            return Err(Error::BookNotFound(id.to_owned()));
-        }
-        Ok(())
+        ensure_row_changed(changed, Error::BookNotFound(id.to_owned()))
     }
 
     /// The on-disk path of a book that is currently present.

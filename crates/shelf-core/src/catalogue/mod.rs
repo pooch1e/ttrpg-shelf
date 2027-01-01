@@ -1,6 +1,6 @@
 //! Catalogue — the SQLite store of everything Shelf knows: library roots and
-//! their books, tags, collections, campaigns, notes, characters and encounters. This file opens it;
-//! each submodule adds the methods for one kind of thing.
+//! their books, tags, collections, campaigns, notes, characters and encounters.
+//! This file opens it; each submodule adds the methods for one kind of thing.
 
 mod books;
 mod campaigns;
@@ -11,6 +11,7 @@ mod encounters;
 mod error;
 mod folder_tree;
 mod json;
+mod labels;
 mod migrations;
 mod notes;
 mod query;

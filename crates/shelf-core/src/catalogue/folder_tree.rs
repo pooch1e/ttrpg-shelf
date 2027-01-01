@@ -72,3 +72,6 @@ fn ensure_folder_collection(conn: &Connection, parent: Option<i64>, folder: &Pat
     )?;
     Ok(conn.last_insert_rowid())
 }
+
+#[cfg(test)]
+mod tests;

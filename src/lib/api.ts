@@ -1,5 +1,5 @@
 /**
- * api — typed wrappers around the Tauri commands in `src-tauri/src/commands.rs`.
+ * api — typed wrappers around the Tauri commands in `src-tauri/src/commands`.
  * Field names mirror the Rust structs (serialised as camelCase).
  */
 import { invoke } from "@tauri-apps/api/core";

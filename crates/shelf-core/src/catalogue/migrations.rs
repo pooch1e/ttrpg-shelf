@@ -1,0 +1,80 @@
+//! The database schema, as the list of steps that built it.
+
+use rusqlite_migration::M;
+
+/// Append new migrations to the end; never edit one that has shipped, because
+/// existing databases record how many they have already applied.
+pub(super) const MIGRATIONS: &[M<'static>] = &[
+    M::up(
+        "CREATE TABLE roots (
+        id       INTEGER PRIMARY KEY,
+        path     TEXT    NOT NULL UNIQUE,
+        added_at INTEGER NOT NULL
+    );
+    CREATE TABLE books (
+        id             TEXT    PRIMARY KEY,
+        root_id        INTEGER REFERENCES roots(id) ON DELETE SET NULL,
+        path           TEXT    NOT NULL,
+        title          TEXT    NOT NULL,
+        size           INTEGER NOT NULL,
+        mtime          INTEGER NOT NULL,
+        added_at       INTEGER NOT NULL,
+        last_opened_at INTEGER,
+        last_page      INTEGER,
+        missing        INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX books_path ON books(path);",
+    ),
+    M::up(
+        "CREATE TABLE tags (
+        id   INTEGER PRIMARY KEY,
+        name TEXT    NOT NULL UNIQUE COLLATE NOCASE
+    );
+    CREATE TABLE book_tags (
+        book_id TEXT    NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+        tag_id  INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+        PRIMARY KEY (book_id, tag_id)
+    );
+    CREATE INDEX book_tags_tag ON book_tags(tag_id);
+    CREATE TABLE collections (
+        id          INTEGER PRIMARY KEY,
+        parent_id   INTEGER REFERENCES collections(id) ON DELETE CASCADE,
+        name        TEXT    NOT NULL,
+        source_path TEXT    UNIQUE
+    );
+    CREATE TABLE book_collections (
+        book_id       TEXT    NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+        collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+        PRIMARY KEY (book_id, collection_id)
+    );
+    CREATE INDEX book_collections_collection ON book_collections(collection_id);
+    ALTER TABLE roots ADD COLUMN tree_built_at INTEGER;",
+    ),
+    M::up(
+        "CREATE TABLE campaigns (
+        id   INTEGER PRIMARY KEY,
+        name TEXT    NOT NULL
+    );
+    CREATE TABLE sessions (
+        id          INTEGER PRIMARY KEY,
+        campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        number      INTEGER NOT NULL,
+        date        TEXT    NOT NULL,
+        title       TEXT    NOT NULL
+    );
+    CREATE INDEX sessions_campaign ON sessions(campaign_id);
+    CREATE TABLE notes (
+        id          INTEGER PRIMARY KEY,
+        campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        session_id  INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
+        title       TEXT    NOT NULL,
+        body        TEXT    NOT NULL,
+        updated_at  INTEGER NOT NULL
+    );
+    CREATE INDEX notes_campaign ON notes(campaign_id, updated_at);
+    CREATE INDEX notes_session ON notes(session_id);",
+    ),
+];
+
+#[cfg(test)]
+mod tests;

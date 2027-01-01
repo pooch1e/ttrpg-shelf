@@ -5,7 +5,7 @@
   import { mockIPC } from "@tauri-apps/api/mocks";
   import { defineMeta } from "@storybook/sveltekit";
   import { mockBackend } from "../../stories/backend";
-  import { notes, sessions } from "../../stories/fixtures";
+  import { characters, notes, sessions } from "../../stories/fixtures";
   import * as worstCase from "../../stories/worst-case";
   import NoteEditor from "./NoteEditor.svelte";
 
@@ -14,7 +14,7 @@
     component: NoteEditor,
     // It takes focus on mount, which would scroll a page showing every story.
     tags: ["!autodocs"],
-    args: { note: notes[1], sessions, onclose: () => {} },
+    args: { note: notes[1], sessions, characters, onclose: () => {} },
   });
 
   function failEverySave() {
@@ -34,7 +34,7 @@
 </Story>
 <Story
   name="Worst case"
-  args={{ note: worstCase.notes[0], sessions: worstCase.sessions }}
+  args={{ note: worstCase.notes[0], sessions: worstCase.sessions, characters: worstCase.characters }}
   beforeEach={() => mockBackend(worstCase)}
 >
   {#snippet template(args)}

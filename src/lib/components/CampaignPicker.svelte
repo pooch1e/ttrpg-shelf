@@ -45,8 +45,12 @@
       await loadCampaigns();
       const campaign = activeCampaign();
       if (!campaign) return;
-      const contents = `${plural(campaign.sessionCount, "session")} and ${plural(campaign.noteCount, "note")}`;
-      const question = `Delete the campaign “${campaign.name}”? Its ${contents} will be deleted too. This can't be undone.`;
+      const contents = [
+        plural(campaign.sessionCount, "session"),
+        plural(campaign.noteCount, "note"),
+        plural(campaign.characterCount, "character"),
+      ].join(", ");
+      const question = `Delete the campaign “${campaign.name}”? This also deletes what's in it: ${contents}. It can't be undone.`;
       if (!(await confirmDelete("campaign", question))) return;
       await deleteCampaign(campaign.id);
       await loadCampaigns();

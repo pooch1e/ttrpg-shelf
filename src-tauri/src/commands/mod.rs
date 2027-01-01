@@ -3,6 +3,7 @@
 //! share: the open database, and errors as plain text.
 
 pub mod campaigns;
+pub mod characters;
 pub mod collections;
 pub mod library;
 pub mod notes;

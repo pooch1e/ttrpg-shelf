@@ -5,7 +5,9 @@
  */
 import Dices from "@lucide/svelte/icons/dices";
 import NotebookPen from "@lucide/svelte/icons/notebook-pen";
+import Users from "@lucide/svelte/icons/users";
 import type { Component } from "svelte";
+import Characters from "#lib/components/Characters.svelte";
 import DiceRoller from "#lib/components/DiceRoller.svelte";
 import Notes from "#lib/components/Notes.svelte";
 import type { Icon } from "#lib/ui/icon.ts";
@@ -43,5 +45,13 @@ export const MODULES: Module[] = [
     icon: NotebookPen,
     shortcut: "j",
     content: Notes,
+  },
+  {
+    id: "characters",
+    title: "Characters",
+    description: "Keep a campaign's player characters and run initiative.",
+    icon: Users,
+    shortcut: "k",
+    content: Characters,
   },
 ];

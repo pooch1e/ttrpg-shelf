@@ -1,13 +1,12 @@
 <!--
-  EditorFrame — what every editor in the sheet shares: Back, the tools for
-  the thing being edited, and its problems. Problems show at the bottom, so
-  they never push down the text being typed, and stay in view while a long
-  editor scrolls.
+  EditorFrame — what every editor in the sheet shares: Back, the tools for the
+  thing being edited, and what's wrong with it, if anything.
 -->
 <script lang="ts">
   import ArrowLeft from "@lucide/svelte/icons/arrow-left";
   import type { Snippet } from "svelte";
-  import { Button, Callout } from "#lib/ui/index.ts";
+  import StickyProblem from "#lib/components/StickyProblem.svelte";
+  import { Button } from "#lib/ui/index.ts";
 
   interface Props {
     /** What's wrong, if anything is. */
@@ -27,7 +26,7 @@
     <span>{@render tools()}</span>
   </div>
   {@render children()}
-  {#if problem}<div class="problem"><Callout alert>{problem}</Callout></div>{/if}
+  <StickyProblem {problem} />
 </div>
 
 <style>
@@ -43,12 +42,5 @@
     align-items: center;
     justify-content: space-between;
     margin-left: calc(-1 * var(--space-2));
-  }
-
-  .problem {
-    position: sticky;
-    bottom: 0;
-    /* The callout is see-through, so the editor would show behind it. */
-    background: var(--bg-side);
   }
 </style>

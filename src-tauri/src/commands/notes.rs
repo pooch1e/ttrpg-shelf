@@ -15,8 +15,9 @@ pub fn create_note(
     state: State<AppState>,
     campaign_id: i64,
     session_id: Option<i64>,
+    character_id: Option<i64>,
 ) -> CommandResult<Note> {
-    Ok(catalogue(&state)?.create_note(campaign_id, session_id, now())?)
+    Ok(catalogue(&state)?.create_note(campaign_id, session_id, character_id, now())?)
 }
 
 /// Called on every keystroke, so it runs off the main thread: a rescan holding
@@ -32,8 +33,13 @@ pub fn update_note(
 }
 
 #[tauri::command]
-pub fn move_note(state: State<AppState>, id: i64, session_id: Option<i64>) -> CommandResult<()> {
-    Ok(catalogue(&state)?.move_note(id, session_id)?)
+pub fn move_note(
+    state: State<AppState>,
+    id: i64,
+    session_id: Option<i64>,
+    character_id: Option<i64>,
+) -> CommandResult<()> {
+    Ok(catalogue(&state)?.move_note(id, session_id, character_id)?)
 }
 
 #[tauri::command]

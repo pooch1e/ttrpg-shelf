@@ -1,13 +1,16 @@
 //! Catalogue — the SQLite store of everything Shelf knows: library roots and
-//! their books, tags, collections, campaigns and notes. This file opens it;
+//! their books, tags, collections, campaigns, notes, characters and encounters. This file opens it;
 //! each submodule adds the methods for one kind of thing.
 
 mod books;
 mod campaigns;
+mod characters;
 mod checks;
 mod collections;
+mod encounters;
 mod error;
 mod folder_tree;
+mod json;
 mod migrations;
 mod notes;
 mod query;
@@ -22,7 +25,9 @@ mod test_records;
 
 pub use books::{Book, SortKey};
 pub use campaigns::Campaign;
+pub use characters::{Character, CharacterDetails, Section, Stat};
 pub use collections::Collection;
+pub use encounters::{Combatant, Encounter};
 pub use error::{Error, Result};
 pub use notes::{Note, NoteQuery};
 pub use query::{BookQuery, TagMode};
@@ -38,6 +43,7 @@ use rusqlite_migration::Migrations;
 
 use books::{BOOK_COLUMNS, book_from_row};
 use checks::{clean_name, ensure_row_changed};
+use json::json_column;
 use migrations::MIGRATIONS;
 
 pub struct Catalogue {

@@ -14,6 +14,7 @@ pub struct Campaign {
     pub name: String,
     pub session_count: u32,
     pub note_count: u32,
+    pub character_count: u32,
 }
 
 impl Catalogue {
@@ -21,7 +22,8 @@ impl Catalogue {
         let mut stmt = self.conn.prepare(
             "SELECT id, name,
                     (SELECT COUNT(*) FROM sessions WHERE campaign_id = campaigns.id),
-                    (SELECT COUNT(*) FROM notes WHERE campaign_id = campaigns.id)
+                    (SELECT COUNT(*) FROM notes WHERE campaign_id = campaigns.id),
+                    (SELECT COUNT(*) FROM characters WHERE campaign_id = campaigns.id)
              FROM campaigns
              ORDER BY name COLLATE NOCASE, id",
         )?;
@@ -32,6 +34,7 @@ impl Catalogue {
                     name: row.get(1)?,
                     session_count: row.get(2)?,
                     note_count: row.get(3)?,
+                    character_count: row.get(4)?,
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;
@@ -55,7 +58,7 @@ impl Catalogue {
         ensure_row_changed(changed, Error::CampaignNotFound(id))
     }
 
-    /// Deletes a campaign with its sessions and notes.
+    /// Deletes a campaign with its sessions, notes, characters and encounter.
     pub fn delete_campaign(&self, id: i64) -> Result<()> {
         let deleted = self
             .conn

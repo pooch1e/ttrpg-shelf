@@ -55,7 +55,7 @@ Add-ons such as the dice roller are modules. To add one, write its content as a 
 
 The Add-ons screen lists every module with a switch. A module is on by default; set `startsOff` if it needs setting up first. Give it a `settings` component to show its settings there, which also works while the module is off. Modules' buttons sit to the left of the Add-ons and theme buttons, so those two don't move when a module is turned on or off.
 
-An editor in the sheet uses `EditorFrame`, which shows problems at the bottom. There they don't push down the text being typed, and they stay in view while a long editor scrolls.
+Editors and the initiative tracker show problems at the bottom, with `StickyProblem`. There they don't push down what's being used, and they stay in view while it scrolls. For the same reason, a button that has nothing to do is disabled rather than removed.
 
 ## Sources
 

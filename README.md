@@ -17,7 +17,7 @@ Stretch goals: cover thumbnails, full-text search, highlights and notes, GM tool
 - **[Tauri 2](https://tauri.app)**: the Rust backend and desktop shell.
 - **SvelteKit + TypeScript**: the UI, built as a static single-page app.
 - **[pdf.js](https://mozilla.github.io/pdf.js/)**: PDF rendering.
-- **SQLite via rusqlite**: tags, collections, reading state, campaigns and notes.
+- **SQLite via rusqlite**: tags, collections, reading state, campaigns, notes and characters.
 
 For the reasoning behind these choices, see [`docs/architecture.md`](docs/architecture.md).
 
@@ -55,6 +55,7 @@ npm run storybook          # component library and design docs, on port 6006
 6. Press **⌘D**, or the dice button in the top right corner, to open the dice roller in a sheet on the right. Use the quick buttons, Adv/Dis, or type notation like `2d6+3`, `4d6kh3` (keep highest 3), `2d20kl1` (keep lowest) or `d%`. Click a past roll to roll it again.
 7. Click the puzzle piece in the top right corner to turn add-ons, such as the dice roller, on or off. An add-on that's off loses its button and shortcut but keeps its data.
 8. Press **⌘J** for notes. Create a campaign, add its sessions, and write Markdown notes for either. Notes save as you type, and the campaign you picked is remembered.
+9. Press **⌘K** for the campaign's characters. Give each one whatever stats and sections its game needs, or duplicate one to reuse its layout. The **Initiative** tab runs a fight: add the party and any monsters, type scores or dice like `d20+2`, and step through turns. It's still there after a restart.
 
 The catalogue lives in `~/Library/Application Support/dev.pooch1e.ttrpgshelf/shelf.db`.
 

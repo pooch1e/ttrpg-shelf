@@ -61,6 +61,12 @@ pub fn run() {
             commands::notes::update_note,
             commands::notes::move_note,
             commands::notes::delete_note,
+            commands::characters::list_characters,
+            commands::characters::create_character,
+            commands::characters::update_character,
+            commands::characters::delete_character,
+            commands::characters::get_encounter,
+            commands::characters::save_encounter,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -8,6 +8,8 @@ pub enum Error {
     Migration(#[from] rusqlite_migration::Error),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
     #[error("no book with id {0}")]
     BookNotFound(String),
     #[error("no tag with id {0}")]
@@ -26,6 +28,8 @@ pub enum Error {
     SessionNotFound(i64),
     #[error("no note with id {0}")]
     NoteNotFound(i64),
+    #[error("no character with id {0}")]
+    CharacterNotFound(i64),
     #[error("a session needs a real date")]
     InvalidDate,
 }

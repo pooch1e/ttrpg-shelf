@@ -61,6 +61,28 @@ fn upgrading_a_slice_2_database_keeps_its_tags_and_collections() {
 }
 
 #[test]
+fn upgrading_a_database_with_notes_keeps_them() {
+    let dir = TempDir::new().unwrap();
+    let database_path = dir.path().join("shelf.db");
+    {
+        let mut conn = Connection::open(&database_path).unwrap();
+        Migrations::from_slice(&MIGRATIONS[..3])
+            .to_latest(&mut conn)
+            .unwrap();
+        conn.execute_batch(
+            "INSERT INTO campaigns (id, name) VALUES (1, 'c');
+             INSERT INTO sessions VALUES (2, 1, 1, '2026-12-01', '');
+             INSERT INTO notes VALUES (3, 1, 2, 'Title', 'Body', 9);",
+        )
+        .unwrap();
+    }
+    let catalogue = Catalogue::open(&database_path).unwrap();
+    let note = catalogue.note(3).unwrap();
+    assert_eq!((note.body.as_str(), note.updated_at), ("Body", 9));
+    assert_eq!((note.session_id, note.character_id), (Some(2), None));
+}
+
+#[test]
 fn persists_across_reopen() {
     let dir = TempDir::new().unwrap();
     let database_path = dir.path().join("shelf.db");

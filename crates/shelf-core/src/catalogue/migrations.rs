@@ -74,6 +74,26 @@ pub(super) const MIGRATIONS: &[M<'static>] = &[
     CREATE INDEX notes_campaign ON notes(campaign_id, updated_at);
     CREATE INDEX notes_session ON notes(session_id);",
     ),
+    // AUTOINCREMENT, because encounters refer to characters by id from inside
+    // their JSON, where a reused id would point at the wrong character.
+    M::up(
+        "CREATE TABLE characters (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+        name        TEXT    NOT NULL,
+        player      TEXT    NOT NULL,
+        stats       TEXT    NOT NULL,
+        sections    TEXT    NOT NULL
+    );
+    CREATE INDEX characters_campaign ON characters(campaign_id);
+    CREATE TABLE encounters (
+        campaign_id INTEGER PRIMARY KEY REFERENCES campaigns(id) ON DELETE CASCADE,
+        state       TEXT    NOT NULL
+    );
+    ALTER TABLE notes ADD COLUMN
+        character_id INTEGER REFERENCES characters(id) ON DELETE SET NULL;
+    CREATE INDEX notes_character ON notes(character_id);",
+    ),
 ];
 
 #[cfg(test)]

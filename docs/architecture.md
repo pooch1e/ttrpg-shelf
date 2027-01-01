@@ -43,6 +43,8 @@ ttrpg-shelf/
 | 19 | **Modules can be turned off** in the Add-ons screen, which opens in the same sheet but isn't a module itself, so it's always there. Choices are kept in `localStorage`, and only for modules someone has switched. It covers modules that ship with the app, not ones made by other people. | The corner shows only what you use. Saving only real choices means a module added later follows its own default. Running other people's code would first need a plugin format, permissions and sandboxing. |
 | 20 | **Campaigns, sessions and notes live in the catalogue database.** A note belongs to a campaign and optionally one of its sessions; deleting a session moves its notes to the campaign, and deleting a campaign deletes everything in it. Which campaign is active is kept in `localStorage`. | Notes aren't disposable like dice history. Every campaign module shares one set of campaigns. The active one is interface state, like the theme. |
 | 21 | **Text saves on every keystroke**, with no delay and no Save button (`src/lib/saver.ts`, wrapped for editors by `src/lib/autosave.svelte.ts`). Changes made during a save are combined into one that follows it, and loading waits for saves to finish. | A delay would lose the last words when the sheet closes or the app quits. Combining them means a slow write never builds up a queue. |
+| 22 | **Characters have no built-in rules.** Stats are label and value pairs and sections are titled text, all defined by you and stored as JSON in the character's row. Duplicating a character is how you reuse a layout. | It fits D&D and Mothership equally well, with no system templates to maintain. A character is always loaded and saved whole, so separate tables for its fields would add work for no benefit. |
+| 23 | **Each campaign has one encounter**, saved whole after every change. The rules for order, ties and rounds are pure TypeScript (`src/lib/initiative.ts`). It's a tab in the Characters module and can roll dice itself. | Closing a module removes it from the page, so the encounter has to live elsewhere. Rolling there means it rarely needs the dice roller on screen too. |
 
 ## Roadmap
 
@@ -62,6 +64,9 @@ ttrpg-shelf/
 **Notes** ✅
 - Campaigns, with numbered and dated sessions, shared by every module that needs them.
 - A module in the right-hand sheet (⌘J) for plain-text Markdown notes, filtered by session or text.
+
+**Characters** ✅
+- A module in the right-hand sheet (⌘K) for player characters with free-form stats, sections and linked notes, and an initiative tracker.
 
 **Stretch goals**
 - Cover thumbnails (drawn by pdf.js, cached on disk by Rust).

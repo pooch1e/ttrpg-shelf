@@ -66,7 +66,9 @@ fn deleting_a_session_moves_its_notes_to_the_campaign() {
     let session = catalogue
         .create_session(campaign, &session_on(1, "2026-12-01"))
         .unwrap();
-    let note = catalogue.create_note(campaign, Some(session), 1).unwrap();
+    let note = catalogue
+        .create_note(campaign, Some(session), None, 1)
+        .unwrap();
     catalogue.delete_session(session).unwrap();
     assert!(catalogue.sessions(campaign).unwrap().is_empty());
     let notes = catalogue.notes(&NoteQuery::campaign(campaign)).unwrap();

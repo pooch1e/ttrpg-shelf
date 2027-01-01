@@ -30,7 +30,7 @@ fn create_rename_and_list_campaigns() {
 }
 
 #[test]
-fn deleting_a_campaign_takes_its_sessions_and_notes_only() {
+fn deleting_a_campaign_takes_everything_in_it_and_nothing_else() {
     let catalogue = Catalogue::open_in_memory().unwrap();
     let doomed = catalogue.create_campaign("doomed").unwrap();
     let kept = catalogue.create_campaign("kept").unwrap();
@@ -38,21 +38,33 @@ fn deleting_a_campaign_takes_its_sessions_and_notes_only() {
         let session = catalogue
             .create_session(campaign, &session_on(1, "2026-12-01"))
             .unwrap();
-        catalogue.create_note(campaign, Some(session), 1).unwrap();
-        catalogue.create_note(campaign, None, 1).unwrap();
+        catalogue
+            .create_note(campaign, Some(session), None, 1)
+            .unwrap();
+        catalogue.create_note(campaign, None, None, 1).unwrap();
+        catalogue
+            .create_character(campaign, &Default::default())
+            .unwrap();
     }
-    let counts = |campaign: &Campaign| (campaign.session_count, campaign.note_count);
-    assert_eq!(counts(&catalogue.campaigns().unwrap()[0]), (1, 2));
+    let counts = |campaign: &Campaign| {
+        (
+            campaign.session_count,
+            campaign.note_count,
+            campaign.character_count,
+        )
+    };
+    assert_eq!(counts(&catalogue.campaigns().unwrap()[0]), (1, 2, 1));
 
     catalogue.delete_campaign(doomed).unwrap();
     let remaining = catalogue.campaigns().unwrap();
     assert_eq!(remaining.len(), 1);
-    assert_eq!((remaining[0].id, counts(&remaining[0])), (kept, (1, 2)));
+    assert_eq!((remaining[0].id, counts(&remaining[0])), (kept, (1, 2, 1)));
     let orphans: i64 = catalogue
         .conn
         .query_row(
             "SELECT (SELECT COUNT(*) FROM notes WHERE campaign_id = ?1)
-                  + (SELECT COUNT(*) FROM sessions WHERE campaign_id = ?1)",
+                  + (SELECT COUNT(*) FROM sessions WHERE campaign_id = ?1)
+                  + (SELECT COUNT(*) FROM characters WHERE campaign_id = ?1)",
             params![doomed],
             |row| row.get(0),
         )

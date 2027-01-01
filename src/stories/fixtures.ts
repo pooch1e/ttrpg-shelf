@@ -1,8 +1,8 @@
 /**
- * fixtures — invented books, tags, collections, campaigns and notes for
- * stories, shaped like the data the Rust backend returns.
+ * fixtures — invented books, tags, collections, campaigns, notes and characters
+ * for stories, shaped like the data the Rust backend returns.
  */
-import type { Book, Campaign, Collection, Note, Session, Tag } from "#lib/api.ts";
+import type { Book, Campaign, Character, Collection, Encounter, Note, Session, Tag } from "#lib/api.ts";
 
 const DAY = 86_400;
 const START = Date.UTC(2026, 10, 3) / 1000;
@@ -57,8 +57,8 @@ export const missingBook: Book = {
 };
 
 export const campaigns: Campaign[] = [
-  { id: 1, name: "The Glass Waste", sessionCount: 3, noteCount: 4 },
-  { id: 2, name: "Tuesday one-shots", sessionCount: 0, noteCount: 0 },
+  { id: 1, name: "The Glass Waste", sessionCount: 3, noteCount: 4, characterCount: 3 },
+  { id: 2, name: "Tuesday one-shots", sessionCount: 0, noteCount: 0, characterCount: 0 },
 ];
 
 export const sessions: Session[] = [
@@ -78,5 +78,47 @@ export const notes: Note[] = [
   title: title as string,
   body: body as string,
   sessionId: sessionId as number | null,
+  characterId: index === 1 ? 1 : null,
   updatedAt: START - index * DAY,
 }));
+
+const stats = (text: string) =>
+  text.split(", ").map((pair) => {
+    const [label, value] = pair.split(": ");
+    return { label, value };
+  });
+
+/** One from a d20 fantasy game, one from a sci-fi horror game, and one barely started. */
+export const characters: Character[] = [
+  {
+    id: 1,
+    campaignId: 1,
+    name: "Ilse Varga",
+    player: "Priya",
+    stats: stats("Class: Wizard 3, HP: 17, AC: 12, STR: 8, DEX: 14, CON: 13, INT: 17, WIS: 12, CHA: 10"),
+    sections: [
+      { title: "Inventory", body: "Spellbook, lantern that answers back, 14 gp" },
+      { title: "Backstory", body: "Left the lamplighters' guild over a matter of oil." },
+    ],
+  },
+  {
+    id: 2,
+    campaignId: 1,
+    name: "Okafor",
+    player: "Sam",
+    stats: stats("Class: Marine, Combat: 45, Fear: 30, Stress: 3, Wounds: 1/2"),
+    sections: [{ title: "Conditions", body: "Coward: must save to start violence" }],
+  },
+  { id: 3, campaignId: 1, name: "", player: "", stats: [], sections: [] },
+];
+
+export const encounter: Encounter = {
+  round: 2,
+  turnId: 3,
+  combatants: [
+    { id: 1, name: "Okafor", score: 19, characterId: 2 },
+    { id: 3, name: "Glass wolf", score: 14, characterId: null },
+    { id: 2, name: "Ilse Varga", score: 14, characterId: 1 },
+    { id: 4, name: "The warden of the third lock", score: null, characterId: null },
+  ],
+};

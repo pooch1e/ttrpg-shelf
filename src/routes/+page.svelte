@@ -46,7 +46,8 @@
   import { buildTree, collectionPaths, type CollectionNode } from "#lib/collections.ts";
   import BookTable from "#lib/components/BookTable.svelte";
   import Inspector from "#lib/components/Inspector.svelte";
-  import Sidebar, { type View } from "#lib/components/Sidebar.svelte";
+  import Sidebar from "#lib/components/Sidebar.svelte";
+  import type { LibraryView } from "#lib/library-view.ts";
   import { Button, Callout, EmptyState, IconButton, Select, TextField, Toast } from "#lib/ui/index.ts";
 
   const SORT_STORAGE_KEY = "shelf.sort";
@@ -66,7 +67,7 @@
   let totalBooks = $state(0);
   let missingCount = $state(0);
 
-  let view = $state<View>({ kind: "all" });
+  let view = $state<LibraryView>({ kind: "all" });
   let selectedTags = $state<number[]>([]);
   let tagMode = $state<TagMode>("all");
   let sort = $state<SortKey>(loadSort());
@@ -198,7 +199,7 @@
     await runScan();
   }
 
-  function setView(next: View) {
+  function setView(next: LibraryView) {
     view = next;
     selected = new Set();
     refresh();

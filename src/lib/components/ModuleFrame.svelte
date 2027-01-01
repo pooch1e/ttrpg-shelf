@@ -1,7 +1,9 @@
 <!--
-  ModuleFrame — the window around every view: the view itself, the theme and
-  module buttons fixed in the top right corner, and the sheet that docks below
-  them. The view shrinks to make room, so the sheet never covers it.
+  ModuleFrame — the window around every view: the view itself, the buttons
+  fixed in the top right corner, and the sheet that docks below them. The view
+  shrinks to make room, so the sheet never covers it. Modules that are on get a
+  button; the Add-ons and theme buttons come last and are always there, so they
+  stay put as modules come and go.
 
   Views read two variables to stay clear of the buttons: --corner-width, for a
   bar that ends in the corner, and --corner-height, for a pane that sits under
@@ -10,8 +12,11 @@
 <script lang="ts">
   import Monitor from "@lucide/svelte/icons/monitor";
   import Moon from "@lucide/svelte/icons/moon";
+  import Puzzle from "@lucide/svelte/icons/puzzle";
   import Sun from "@lucide/svelte/icons/sun";
   import type { Snippet } from "svelte";
+  import AddOnManager from "#lib/components/AddOnManager.svelte";
+  import { isModuleOn } from "#lib/module-choices.svelte.ts";
   import { moduleSheet, toggleModule } from "#lib/module-sheet.svelte.ts";
   import { MODULES } from "#lib/modules.ts";
   import { cycleTheme, theme } from "#lib/theme.svelte.ts";
@@ -26,13 +31,17 @@
     dark: { icon: Moon, label: "Theme: dark" },
   };
 
+  /** Opens in the sheet like a module, but isn't listed as one, so it can't be turned off. */
+  const ADD_ONS = { id: "add-ons", title: "Add-ons", content: AddOnManager };
+
   let corner: HTMLElement;
-  let open = $derived(MODULES.find((m) => m.id === moduleSheet.openId));
+  let modules = $derived(MODULES.filter(isModuleOn));
+  let open = $derived([ADD_ONS, ...modules].find((m) => m.id === moduleSheet.openId));
 
   function onWindowKeydown(event: KeyboardEvent) {
     // ⌘ only: on macOS, Ctrl with a letter edits text, such as Ctrl+D for "delete forward".
     if (!event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    const target = MODULES.find((m) => m.shortcut === event.key.toLowerCase());
+    const target = modules.find((m) => m.shortcut === event.key.toLowerCase());
     if (!target) return;
     event.preventDefault();
     toggleModule(target.id);
@@ -48,12 +57,11 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
-<div class="frame" class:sheet-open={open} style:--corner-buttons={MODULES.length + 1}>
+<div class="frame" class:sheet-open={open} style:--corner-buttons={modules.length + 2}>
   <div class="view">{@render children()}</div>
 
-  <div class="corner" role="toolbar" aria-label="Modules and theme" bind:this={corner}>
-    <IconButton {...THEMES[theme.choice]} onclick={cycleTheme} />
-    {#each MODULES as { id, title, icon, shortcut } (id)}
+  <div class="corner" role="toolbar" aria-label="Add-ons and theme" bind:this={corner}>
+    {#each modules as { id, title, icon, shortcut } (id)}
       <IconButton
         {icon}
         label={title}
@@ -62,6 +70,13 @@
         onclick={() => toggleModule(id, { animate: true })}
       />
     {/each}
+    <IconButton
+      icon={Puzzle}
+      label={ADD_ONS.title}
+      aria-pressed={open?.id === ADD_ONS.id}
+      onclick={() => toggleModule(ADD_ONS.id, { animate: true })}
+    />
+    <IconButton {...THEMES[theme.choice]} onclick={cycleTheme} />
   </div>
 
   {#if open}

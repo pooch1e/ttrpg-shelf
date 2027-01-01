@@ -1,7 +1,7 @@
 //! Sessions — the times a campaign was played. Deleting one keeps its notes,
 //! which then belong to the campaign as a whole.
 
-use rusqlite::{Row, params};
+use rusqlite::{OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
 use super::{Catalogue, Error, Result, ensure_row_changed};
@@ -13,6 +13,8 @@ pub struct Session {
     pub campaign_id: i64,
     #[serde(flatten)]
     pub details: SessionDetails,
+    /// A transcript or an unsaved recap, which would go if this were deleted.
+    pub has_recap_material: bool,
 }
 
 /// The parts of a session people fill in.
@@ -31,7 +33,10 @@ impl Catalogue {
     /// A campaign's sessions, latest first.
     pub fn sessions(&self, campaign: i64) -> Result<Vec<Session>> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, campaign_id, number, date, title FROM sessions
+            "SELECT id, campaign_id, number, date, title,
+                    EXISTS (SELECT 1 FROM transcripts WHERE session_id = sessions.id)
+                    OR EXISTS (SELECT 1 FROM recap_drafts WHERE session_id = sessions.id)
+             FROM sessions
              WHERE campaign_id = ?1 ORDER BY number DESC, date DESC, id DESC",
         )?;
         let sessions = stmt
@@ -68,6 +73,15 @@ impl Catalogue {
         ensure_row_changed(deleted, Error::SessionNotFound(id))
     }
 
+    pub(super) fn ensure_session_exists(&self, id: i64) -> Result<()> {
+        self.conn
+            .query_row("SELECT 1 FROM sessions WHERE id = ?1", params![id], |_| {
+                Ok(())
+            })
+            .optional()?
+            .ok_or(Error::SessionNotFound(id))
+    }
+
     /// SQLite turns a day that doesn't exist, such as 30 February, into one
     /// that does, so a real date is one it leaves unchanged.
     fn ensure_date(&self, date: &str) -> Result<()> {
@@ -91,6 +105,7 @@ fn session_from_row(row: &Row) -> rusqlite::Result<Session> {
             date: row.get(3)?,
             title: row.get(4)?,
         },
+        has_recap_material: row.get(5)?,
     })
 }
 

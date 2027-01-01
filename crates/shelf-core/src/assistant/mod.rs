@@ -5,6 +5,7 @@
 mod campaign_text;
 mod chat;
 mod instructions;
+mod recap;
 mod relevance;
 mod size;
 mod sources;
@@ -13,6 +14,7 @@ mod test_campaign;
 
 pub use campaign_text::CampaignRecords;
 pub use chat::chat_prompt;
+pub use recap::{RecapParts, recap_prompt, split_recap};
 pub use sources::Sources;
 
 use serde::{Deserialize, Serialize};

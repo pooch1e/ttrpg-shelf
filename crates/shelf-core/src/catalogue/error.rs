@@ -32,6 +32,14 @@ pub enum Error {
     CharacterNotFound(i64),
     #[error("a session needs a real date")]
     InvalidDate,
+    #[error("that file isn't plain text")]
+    NotText,
+    #[error("there's no text in that transcript")]
+    EmptyTranscript,
+    #[error("this session has no transcript")]
+    NoTranscript,
+    #[error("this session has no recap to save")]
+    NoRecapDraft,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

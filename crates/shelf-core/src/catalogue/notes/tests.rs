@@ -1,15 +1,7 @@
 //! Tests for notes: their order, filters, moves and deletion.
 
-use crate::catalogue::test_records::session_on;
+use crate::catalogue::test_records::campaign_with_session;
 use crate::catalogue::{Catalogue, Error, NoteQuery};
-
-fn campaign_with_session(catalogue: &Catalogue) -> (i64, i64) {
-    let campaign = catalogue.create_campaign("c").unwrap();
-    let session = catalogue
-        .create_session(campaign, &session_on(1, "2026-12-01"))
-        .unwrap();
-    (campaign, session)
-}
 
 fn ids(catalogue: &Catalogue, query: &NoteQuery) -> Vec<i64> {
     catalogue

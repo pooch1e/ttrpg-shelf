@@ -1,24 +1,11 @@
-//! Tests for the client, against recorded replies. Nothing here reaches a
-//! real provider.
+//! Tests for checking a key: who it's sent to, and each thing that can be wrong.
 
-use anthropic::Client;
 use anthropic::transport::TransportError;
-use anthropic::transport::mock::{InstantSleep, MockHttpClient};
+use anthropic::transport::mock::MockHttpClient;
 use serde_json::json;
 
-use super::ProviderClient;
-use crate::{Problem, Provider};
-
-fn client_for(provider: Provider, server: &MockHttpClient) -> ProviderClient {
-    let builder = Client::builder()
-        .http_client(server.clone())
-        .async_sleep(InstantSleep::new());
-    ProviderClient::build(builder, provider, "test-key").unwrap()
-}
-
-fn error_body(error_type: &str, message: &str) -> String {
-    json!({ "type": "error", "error": { "type": error_type, "message": message } }).to_string()
-}
+use super::{client_for, error_body};
+use crate::{Problem, Provider, ProviderClient};
 
 /// What a check reports when the provider answers with this error, however often it's asked.
 async fn problem_for(status: u16, error_type: &str, message: &str) -> Problem {

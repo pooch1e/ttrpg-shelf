@@ -10,6 +10,6 @@ pub mod storage;
 
 pub use catalogue::{
     Book, BookQuery, Campaign, Catalogue, Character, CharacterDetails, Collection, Combatant,
-    Encounter, Error, Note, NoteQuery, RecapAudience, Result, Root, ScanReport, Section, Session,
-    SessionDetails, SortKey, Stat, Tag, TagMode, TagRef,
+    Encounter, Error, Note, NoteQuery, RecapAudience, RecapDraft, Result, Root, ScanReport,
+    Section, Session, SessionDetails, SortKey, Stat, Tag, TagMode, TagRef, TranscriptSummary,
 };

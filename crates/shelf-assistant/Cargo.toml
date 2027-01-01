@@ -13,10 +13,12 @@ license = "MIT"
 # about a request belongs in a log.
 anthropic = { version = "=0.5.0", default-features = false, features = ["rustls"] }
 keyring = "4.2"
+shelf-core = { path = "../shelf-core" }
 serde = { version = "1.0.230", features = ["derive"] }
 thiserror = "2"
+tokio = { version = "1", features = ["macros"] }
 
 [dev-dependencies]
 anthropic = { version = "=0.5.0", default-features = false, features = ["test-util"] }
 serde_json = "1"
-tokio = { version = "1", features = ["macros", "rt"] }
+tokio = { version = "1", features = ["macros", "rt", "sync"] }

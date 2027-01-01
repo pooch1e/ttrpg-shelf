@@ -53,9 +53,33 @@ impl CampaignText {
         Self {
             name: records.name.clone(),
             brief: records.brief.trim().to_owned(),
-            characters: records.characters.iter().map(character_piece).collect(),
+            characters: records
+                .characters
+                .iter()
+                .map(|character| character_piece(character, ""))
+                .collect(),
             recaps: pieces(records, &recaps),
             notes: pieces(records, &notes),
+        }
+    }
+
+    /// What helps with one session's recap: its own notes, and who plays whom. An
+    /// older recap of it is left out, so that it isn't just repeated.
+    pub fn for_recap(records: &CampaignRecords, session: i64) -> Self {
+        let notes = records
+            .notes
+            .iter()
+            .filter(|note| note.session_id == Some(session) && note.recap_for.is_none());
+        Self {
+            characters: records
+                .characters
+                .iter()
+                .map(|character| character_piece(character, &character.details.player))
+                .collect(),
+            ..Self::new(&CampaignRecords {
+                notes: notes.cloned().collect(),
+                ..records.clone()
+            })
         }
     }
 
@@ -88,11 +112,16 @@ fn find_session<'a>(records: &'a CampaignRecords, note: &Note) -> Option<&'a Ses
         .find(|session| Some(session.id) == note.session_id)
 }
 
-/// The player's own name isn't needed, so it isn't sent.
-fn character_piece(character: &Character) -> Piece {
+/// `player` is their own name, or nothing when it isn't needed. Some people type
+/// an email address there instead, which is never sent.
+fn character_piece(character: &Character, player: &str) -> Piece {
     let details = &character.details;
     let title = or_default(&details.name, "Unnamed character");
-    let mut text = format!("<character name=\"{}\">\n", attribute(&title));
+    let mut text = format!("<character name=\"{}\"", attribute(&title));
+    if !player.is_empty() && !player.contains('@') {
+        let _ = write!(text, " player=\"{}\"", attribute(player));
+    }
+    text.push_str(">\n");
     for stat in &details.stats {
         if !(stat.label.is_empty() && stat.value.is_empty()) {
             let _ = writeln!(text, "{}: {}", stat.label, stat.value);

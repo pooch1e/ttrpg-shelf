@@ -43,6 +43,7 @@ pub fn session(id: i64, number: i64, title: &str) -> Session {
             date: "2026-12-08".into(),
             title: title.into(),
         },
+        has_recap_material: false,
     }
 }
 

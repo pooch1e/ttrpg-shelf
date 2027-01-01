@@ -5,7 +5,7 @@
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 
-use super::{Catalogue, Error, Result, clean_name};
+use super::{Catalogue, Error, Result, clean_name, ensure_row_changed};
 
 /// A collection as shown in the sidebar, with how many present books sit
 /// directly in it (not counting subcollections).
@@ -65,10 +65,7 @@ impl Catalogue {
             "UPDATE collections SET name = ?2 WHERE id = ?1",
             params![id, name],
         )?;
-        if changed == 0 {
-            return Err(Error::CollectionNotFound(id));
-        }
-        Ok(())
+        ensure_row_changed(changed, Error::CollectionNotFound(id))
     }
 
     /// Moves a collection under `parent`, or to the top level with `None`.

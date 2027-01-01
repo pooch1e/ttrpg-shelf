@@ -2,195 +2,202 @@
 
 use super::*;
 use std::fs;
-use tempfile::TempDir;
+
+use crate::catalogue::test_library::{TestLibrary, id_of};
 
 /// A library of four books: "Alien" and "Borg" tagged `scifi`,
 /// "Borg" and "Cthulhu" tagged `horror`, and "Dragons" untagged.
-struct Library {
-    _dir: TempDir,
-    cat: Catalogue,
+struct TaggedLibrary {
+    files: TestLibrary,
     scifi: i64,
     horror: i64,
 }
 
-impl Library {
+impl TaggedLibrary {
     fn new() -> Self {
-        let dir = TempDir::new().unwrap();
-        for (name, bytes) in [
-            ("Alien.pdf", "a"),
-            ("Borg.pdf", "b"),
-            ("Cthulhu.pdf", "c"),
-            ("Dragons.pdf", "d"),
-        ] {
-            fs::write(dir.path().join(name), bytes).unwrap();
-        }
-        let mut cat = Catalogue::open_in_memory().unwrap();
-        cat.add_root(dir.path(), 0).unwrap();
-        cat.rescan(1).unwrap();
-        let lib = Self {
-            cat,
-            _dir: dir,
+        let files =
+            TestLibrary::with_files(&["Alien.pdf", "Borg.pdf", "Cthulhu.pdf", "Dragons.pdf"]);
+        let mut library = Self {
+            files,
             scifi: 0,
             horror: 0,
         };
-        let scifi = lib
-            .cat
-            .tag_books(&lib.ids(&["Alien", "Borg"]), "scifi")
-            .unwrap()
-            .id;
-        let horror = lib
-            .cat
-            .tag_books(&lib.ids(&["Borg", "Cthulhu"]), "horror")
-            .unwrap()
-            .id;
-        Self {
-            scifi,
-            horror,
-            ..lib
-        }
+        library.scifi = library.tag(&["Alien", "Borg"], "scifi");
+        library.horror = library.tag(&["Borg", "Cthulhu"], "horror");
+        library
+    }
+
+    fn tag(&self, titles: &[&str], name: &str) -> i64 {
+        let tag = self.files.catalogue.tag_books(&self.ids(titles), name);
+        tag.unwrap().id
     }
 
     fn ids(&self, titles: &[&str]) -> Vec<String> {
-        let all = self.cat.books(&BookQuery::default()).unwrap();
         titles
             .iter()
-            .map(|t| all.iter().find(|b| b.title == *t).unwrap().id.clone())
+            .map(|title| id_of(&self.files.catalogue, title))
             .collect()
     }
 
     fn titles(&self, query: BookQuery) -> Vec<String> {
-        self.cat
+        self.files
+            .catalogue
             .books(&query)
             .unwrap()
             .into_iter()
-            .map(|b| b.title)
+            .map(|book| book.title)
             .collect()
     }
 }
 
 #[test]
 fn default_query_lists_present_books_by_title() {
-    let lib = Library::new();
+    let library = TaggedLibrary::new();
     assert_eq!(
-        lib.titles(BookQuery::default()),
+        library.titles(BookQuery::default()),
         ["Alien", "Borg", "Cthulhu", "Dragons"]
     );
 }
 
 #[test]
 fn text_matches_title_substrings_ignoring_case() {
-    let lib = Library::new();
+    let library = TaggedLibrary::new();
     let query = BookQuery {
         text: Some("  ORG ".into()),
         ..BookQuery::default()
     };
-    assert_eq!(lib.titles(query), ["Borg"]);
+    assert_eq!(library.titles(query), ["Borg"]);
 }
 
 #[test]
 fn text_with_like_wildcards_is_matched_literally() {
-    let lib = Library::new();
+    let library = TaggedLibrary::new();
     let query = BookQuery {
         text: Some("%".into()),
         ..BookQuery::default()
     };
-    assert!(lib.titles(query).is_empty());
+    assert!(library.titles(query).is_empty());
 }
 
 #[test]
 fn match_all_tags_needs_every_tag() {
-    let lib = Library::new();
+    let library = TaggedLibrary::new();
     let query = BookQuery {
-        tags: vec![lib.scifi, lib.horror],
+        tags: vec![library.scifi, library.horror],
         tag_mode: TagMode::All,
         ..BookQuery::default()
     };
-    assert_eq!(lib.titles(query), ["Borg"]);
+    assert_eq!(library.titles(query), ["Borg"]);
 }
 
 #[test]
 fn match_any_tag_needs_one() {
-    let lib = Library::new();
+    let library = TaggedLibrary::new();
     let query = BookQuery {
-        tags: vec![lib.scifi, lib.horror],
+        tags: vec![library.scifi, library.horror],
         tag_mode: TagMode::Any,
         ..BookQuery::default()
     };
-    assert_eq!(lib.titles(query), ["Alien", "Borg", "Cthulhu"]);
+    assert_eq!(library.titles(query), ["Alien", "Borg", "Cthulhu"]);
 }
 
 #[test]
 fn repeated_tag_ids_do_not_break_match_all() {
-    let lib = Library::new();
+    let library = TaggedLibrary::new();
     let query = BookQuery {
-        tags: vec![lib.scifi, lib.scifi],
+        tags: vec![library.scifi, library.scifi],
         ..BookQuery::default()
     };
-    assert_eq!(lib.titles(query), ["Alien", "Borg"]);
+    assert_eq!(library.titles(query), ["Alien", "Borg"]);
 }
 
 #[test]
 fn collection_filter_includes_subcollections() {
-    let lib = Library::new();
-    let rpg = lib.cat.create_collection("RPGs", None).unwrap().id;
-    let horror = lib.cat.create_collection("Horror", Some(rpg)).unwrap().id;
-    lib.cat
-        .add_to_collection(&lib.ids(&["Alien"]), rpg)
+    let library = TaggedLibrary::new();
+    let rpg = library
+        .files
+        .catalogue
+        .create_collection("RPGs", None)
+        .unwrap()
+        .id;
+    let horror = library
+        .files
+        .catalogue
+        .create_collection("Horror", Some(rpg))
+        .unwrap()
+        .id;
+    library
+        .files
+        .catalogue
+        .add_to_collection(&library.ids(&["Alien"]), rpg)
         .unwrap();
-    lib.cat
-        .add_to_collection(&lib.ids(&["Cthulhu"]), horror)
+    library
+        .files
+        .catalogue
+        .add_to_collection(&library.ids(&["Cthulhu"]), horror)
         .unwrap();
 
     let in_rpg = BookQuery {
         collection: Some(rpg),
         ..BookQuery::default()
     };
-    assert_eq!(lib.titles(in_rpg), ["Alien", "Cthulhu"]);
+    assert_eq!(library.titles(in_rpg), ["Alien", "Cthulhu"]);
     let in_horror = BookQuery {
         collection: Some(horror),
         ..BookQuery::default()
     };
-    assert_eq!(lib.titles(in_horror), ["Cthulhu"]);
+    assert_eq!(library.titles(in_horror), ["Cthulhu"]);
 }
 
 #[test]
 fn filters_combine() {
-    let lib = Library::new();
+    let library = TaggedLibrary::new();
     let query = BookQuery {
         text: Some("o".into()),
-        tags: vec![lib.horror],
+        tags: vec![library.horror],
         ..BookQuery::default()
     };
-    assert_eq!(lib.titles(query), ["Borg"]);
+    assert_eq!(library.titles(query), ["Borg"]);
 }
 
 #[test]
 fn books_carry_their_tags_and_collections() {
-    let lib = Library::new();
-    let shelf = lib.cat.create_collection("Shelf", None).unwrap().id;
-    lib.cat
-        .add_to_collection(&lib.ids(&["Borg"]), shelf)
+    let library = TaggedLibrary::new();
+    let shelf = library
+        .files
+        .catalogue
+        .create_collection("Shelf", None)
+        .unwrap()
+        .id;
+    library
+        .files
+        .catalogue
+        .add_to_collection(&library.ids(&["Borg"]), shelf)
         .unwrap();
-    let borg = lib.cat.book(&lib.ids(&["Borg"])[0]).unwrap();
-    let names: Vec<_> = borg.tags.iter().map(|t| t.name.as_str()).collect();
+    let borg = library
+        .files
+        .catalogue
+        .book(&library.ids(&["Borg"])[0])
+        .unwrap();
+    let names: Vec<_> = borg.tags.iter().map(|tag| tag.name.as_str()).collect();
     assert_eq!(names, ["horror", "scifi"]);
     assert!(borg.collection_ids.contains(&shelf));
 }
 
 #[test]
 fn missing_query_lists_only_missing_books() {
-    let lib = Library::new();
-    fs::remove_file(lib._dir.path().join("Dragons.pdf")).unwrap();
-    let mut cat = lib.cat;
-    cat.rescan(2).unwrap();
-    let missing: Vec<_> = cat
+    let library = TaggedLibrary::new();
+    fs::remove_file(library.files.dir.path().join("Dragons.pdf")).unwrap();
+    let mut catalogue = library.files.catalogue;
+    catalogue.rescan(2).unwrap();
+    let missing: Vec<_> = catalogue
         .books(&BookQuery {
             missing: true,
             ..BookQuery::default()
         })
         .unwrap()
         .into_iter()
-        .map(|b| b.title)
+        .map(|book| book.title)
         .collect();
     assert_eq!(missing, ["Dragons"]);
 }

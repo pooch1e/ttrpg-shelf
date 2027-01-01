@@ -4,7 +4,7 @@
 use rusqlite::{ErrorCode, OptionalExtension, params};
 use serde::Serialize;
 
-use super::{Catalogue, Error, Result, clean_name};
+use super::{Catalogue, Error, Result, clean_name, ensure_row_changed};
 
 /// A tag as shown in the tag list, with how many present books carry it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -95,24 +95,20 @@ impl Catalogue {
         match result {
             Ok(0) => Err(Error::TagNotFound(id)),
             Ok(_) => Ok(()),
-            Err(rusqlite::Error::SqliteFailure(e, _))
-                if e.code == ErrorCode::ConstraintViolation =>
+            Err(rusqlite::Error::SqliteFailure(error, _))
+                if error.code == ErrorCode::ConstraintViolation =>
             {
                 Err(Error::TagNameTaken(name.to_owned()))
             }
-            Err(e) => Err(e.into()),
+            Err(error) => Err(error.into()),
         }
     }
 
     pub fn delete_tag(&self, id: i64) -> Result<()> {
-        if self
+        let deleted = self
             .conn
-            .execute("DELETE FROM tags WHERE id = ?1", params![id])?
-            == 0
-        {
-            return Err(Error::TagNotFound(id));
-        }
-        Ok(())
+            .execute("DELETE FROM tags WHERE id = ?1", params![id])?;
+        ensure_row_changed(deleted, Error::TagNotFound(id))
     }
 
     pub(super) fn ensure_books_exist(&self, book_ids: &[String]) -> Result<()> {

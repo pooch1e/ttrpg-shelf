@@ -51,7 +51,7 @@ impl Catalogue {
             .text
             .as_deref()
             .map(str::trim)
-            .filter(|t| !t.is_empty())
+            .filter(|text| !text.is_empty())
         {
             sql.push_str(" AND instr(lower(title), lower(?)) > 0");
             values.push(Value::from(text.to_owned()));

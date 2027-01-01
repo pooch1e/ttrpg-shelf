@@ -5,21 +5,21 @@ use std::fs;
 use tempfile::TempDir;
 
 use crate::catalogue::Catalogue;
-use crate::catalogue::test_library::{by_name, id_of, library, root_name};
+use crate::catalogue::test_library::{TestLibrary, by_name, id_of, root_name};
 
 #[test]
 fn first_scan_mirrors_folders_as_collections() {
-    let (dir, cat) = library(&[
+    let TestLibrary { dir, catalogue } = TestLibrary::with_files(&[
         "Loose.pdf",
         "Mothership/Core.pdf",
         "Mothership/Modules/Gradient.pdf",
     ]);
-    let all = cat.collections().unwrap();
-    assert_eq!(all.len(), 3);
+    let collections = catalogue.collections().unwrap();
+    assert_eq!(collections.len(), 3);
 
-    let root = by_name(&all, &root_name(&dir));
-    let mothership = by_name(&all, "Mothership");
-    let modules = by_name(&all, "Modules");
+    let root = by_name(&collections, &root_name(&dir));
+    let mothership = by_name(&collections, "Mothership");
+    let modules = by_name(&collections, "Modules");
     assert_eq!(root.parent_id, None);
     assert_eq!(mothership.parent_id, Some(root.id));
     assert_eq!(modules.parent_id, Some(mothership.id));
@@ -29,49 +29,52 @@ fn first_scan_mirrors_folders_as_collections() {
     );
 
     assert_eq!(
-        cat.book(&id_of(&cat, "Gradient")).unwrap().collection_ids,
+        catalogue
+            .book(&id_of(&catalogue, "Gradient"))
+            .unwrap()
+            .collection_ids,
         [modules.id]
     );
 }
 
 #[test]
 fn the_folder_tree_is_built_only_once() {
-    let (dir, mut cat) = library(&["Mothership/Core.pdf"]);
-    let mothership = by_name(&cat.collections().unwrap(), "Mothership").id;
-    cat.delete_collection(mothership).unwrap();
+    let TestLibrary { dir, mut catalogue } = TestLibrary::with_files(&["Mothership/Core.pdf"]);
+    let mothership = by_name(&catalogue.collections().unwrap(), "Mothership").id;
+    catalogue.delete_collection(mothership).unwrap();
 
     fs::create_dir(dir.path().join("Later")).unwrap();
     fs::write(dir.path().join("Later/New.pdf"), "new").unwrap();
-    cat.rescan(2).unwrap();
+    catalogue.rescan(2).unwrap();
 
-    let names: Vec<_> = cat
+    let names: Vec<_> = catalogue
         .collections()
         .unwrap()
         .into_iter()
-        .map(|c| c.name)
+        .map(|collection| collection.name)
         .collect();
     assert_eq!(names, [root_name(&dir)]);
 }
 
 #[test]
 fn a_root_with_no_pdfs_builds_its_tree_once_books_appear() {
-    let (dir, mut cat) = library(&[]);
-    assert!(cat.collections().unwrap().is_empty());
+    let TestLibrary { dir, mut catalogue } = TestLibrary::with_files(&[]);
+    assert!(catalogue.collections().unwrap().is_empty());
     fs::create_dir(dir.path().join("Mork Borg")).unwrap();
     fs::write(dir.path().join("Mork Borg/Core.pdf"), "x").unwrap();
-    cat.rescan(2).unwrap();
-    assert_eq!(cat.collections().unwrap().len(), 2);
+    catalogue.rescan(2).unwrap();
+    assert_eq!(catalogue.collections().unwrap().len(), 2);
 }
 
 #[test]
 fn re_adding_a_root_reuses_its_tree() {
-    let (dir, mut cat) = library(&["Mothership/Core.pdf"]);
-    let before = cat.collections().unwrap();
-    let root = cat.roots().unwrap()[0].id;
-    cat.remove_root(root).unwrap();
-    cat.add_root(dir.path(), 5).unwrap();
-    cat.rescan(6).unwrap();
-    assert_eq!(cat.collections().unwrap(), before);
+    let TestLibrary { dir, mut catalogue } = TestLibrary::with_files(&["Mothership/Core.pdf"]);
+    let before = catalogue.collections().unwrap();
+    let root = catalogue.roots().unwrap()[0].id;
+    catalogue.remove_root(root).unwrap();
+    catalogue.add_root(dir.path(), 5).unwrap();
+    catalogue.rescan(6).unwrap();
+    assert_eq!(catalogue.collections().unwrap(), before);
 }
 
 #[test]
@@ -81,10 +84,10 @@ fn every_folder_holding_a_duplicate_gets_the_book() {
         fs::create_dir(dir.path().join(folder)).unwrap();
         fs::write(dir.path().join(folder).join("same.pdf"), "same bytes").unwrap();
     }
-    let mut cat = Catalogue::open_in_memory().unwrap();
-    cat.add_root(dir.path(), 0).unwrap();
-    cat.rescan(1).unwrap();
-    let all = cat.collections().unwrap();
-    assert_eq!(by_name(&all, "A").book_count, 1);
-    assert_eq!(by_name(&all, "B").book_count, 1);
+    let mut catalogue = Catalogue::open_in_memory().unwrap();
+    catalogue.add_root(dir.path(), 0).unwrap();
+    catalogue.rescan(1).unwrap();
+    let collections = catalogue.collections().unwrap();
+    assert_eq!(by_name(&collections, "A").book_count, 1);
+    assert_eq!(by_name(&collections, "B").book_count, 1);
 }

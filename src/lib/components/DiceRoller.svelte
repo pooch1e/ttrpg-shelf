@@ -47,6 +47,8 @@
     history = [];
     isRolling = false;
     saveHistory(history);
+    // The Clear button goes with the history. Without this, Escape would stop closing the sheet.
+    notationInput?.focus();
   }
 
   onMount(() => notationInput?.focus());

@@ -19,9 +19,11 @@
     createSession,
     deleteSession,
     errorMessage,
+    listCharacters,
     listNotes,
     listSessions,
     updateSession,
+    type Character,
     type Note,
     type Session,
     type SessionDetails,
@@ -37,6 +39,7 @@
   let { campaignId }: { campaignId: number } = $props();
 
   let sessions = $state<Session[]>([]);
+  let characters = $state<Character[]>([]);
   let notes = $state<Note[]>([]);
   let loaded = $state(false);
   let sessionId = $state<number | null>(null);
@@ -56,12 +59,14 @@
     // Responses can arrive out of order while typing; only the newest wins.
     const current = ++generation;
     await savesFinished();
-    const [nextSessions, nextNotes] = await Promise.all([
+    const [nextSessions, nextCharacters, nextNotes] = await Promise.all([
       listSessions(campaignId),
+      listCharacters(campaignId),
       listNotes({ campaign: campaignId, session: sessionId, text }),
     ]);
     if (current !== generation) return;
     sessions = nextSessions;
+    characters = nextCharacters;
     notes = nextNotes;
     loaded = true;
   }
@@ -85,7 +90,7 @@
     void attempt(load);
   }
 
-  const addNote = () => attempt(async () => show(await createNote(campaignId, sessionId)));
+  const addNote = () => attempt(async () => show(await createNote(campaignId, { sessionId, characterId: null })));
 
   const closeNote = () =>
     attempt(async () => {
@@ -130,7 +135,7 @@
 {#if error}<Callout alert>{error}</Callout>{/if}
 
 {#if open}
-  {#key open.id}<NoteEditor note={open} {sessions} onclose={closeNote} />{/key}
+  {#key open.id}<NoteEditor note={open} {sessions} {characters} onclose={closeNote} />{/key}
 {:else if loaded}
   <div bind:this={sessionBar}>
     {#if editing}

@@ -66,6 +66,7 @@ export interface Campaign {
   name: string;
   sessionCount: number;
   noteCount: number;
+  characterCount: number;
 }
 
 /** The parts of a session people fill in. */
@@ -85,17 +86,65 @@ export interface Session extends SessionDetails {
 export interface Note {
   id: number;
   campaignId: number;
-  /** Null when the note belongs to the campaign as a whole. */
+  /** Null for both means the note belongs to the campaign as a whole. */
   sessionId: number | null;
+  characterId: number | null;
   title: string;
   body: string;
   updatedAt: number;
 }
 
+/** What a note is about, besides its campaign. */
+export type NoteLinks = Pick<Note, "sessionId" | "characterId">;
+
 export interface NoteQuery {
   campaign: number;
   session?: number | null;
+  character?: number;
   text?: string;
+}
+
+/** A short labelled value, such as "STR" and "14". */
+export interface Stat {
+  label: string;
+  value: string;
+}
+
+/** A titled block of text, such as an inventory. */
+export interface Section {
+  title: string;
+  body: string;
+}
+
+/** The parts of a character people fill in. */
+export interface CharacterDetails {
+  name: string;
+  player: string;
+  stats: Stat[];
+  sections: Section[];
+}
+
+export interface Character extends CharacterDetails {
+  id: number;
+  campaignId: number;
+}
+
+export interface Combatant {
+  /** Unique within the encounter. */
+  id: number;
+  name: string;
+  score: number | null;
+  /** Null for quick entries such as monsters. */
+  characterId: number | null;
+}
+
+export interface Encounter {
+  /** 0 until the encounter starts. */
+  round: number;
+  /** Whose turn it is, by combatant id. */
+  turnId: number | null;
+  /** In turn order. */
+  combatants: Combatant[];
 }
 
 export const listRoots = () => invoke<Root[]>("list_roots");
@@ -147,13 +196,23 @@ export const updateSession = (id: number, details: SessionDetails) =>
 export const deleteSession = (id: number) => invoke<void>("delete_session", { id });
 
 export const listNotes = (query: NoteQuery) => invoke<Note[]>("list_notes", { query });
-export const createNote = (campaignId: number, sessionId: number | null) =>
-  invoke<Note>("create_note", { campaignId, sessionId });
+export const createNote = (campaignId: number, links: NoteLinks) =>
+  invoke<Note>("create_note", { campaignId, ...links });
 export const updateNote = (id: number, title: string, body: string) =>
   invoke<void>("update_note", { id, title, body });
-export const moveNote = (id: number, sessionId: number | null) =>
-  invoke<void>("move_note", { id, sessionId });
+export const moveNote = (id: number, links: NoteLinks) => invoke<void>("move_note", { id, ...links });
 export const deleteNote = (id: number) => invoke<void>("delete_note", { id });
+
+export const listCharacters = (campaignId: number) => invoke<Character[]>("list_characters", { campaignId });
+export const createCharacter = (campaignId: number, details: CharacterDetails) =>
+  invoke<number>("create_character", { campaignId, details });
+export const updateCharacter = (id: number, details: CharacterDetails) =>
+  invoke<void>("update_character", { id, details });
+export const deleteCharacter = (id: number) => invoke<void>("delete_character", { id });
+
+export const getEncounter = (campaignId: number) => invoke<Encounter>("get_encounter", { campaignId });
+export const saveEncounter = (campaignId: number, encounter: Encounter) =>
+  invoke<void>("save_encounter", { campaignId, encounter });
 
 /** Tauri rejects with the serialised `CommandError`, which is a bare string. */
 export function errorMessage(err: unknown): string {

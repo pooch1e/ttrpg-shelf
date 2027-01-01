@@ -5,7 +5,7 @@
   import { mockIPC } from "@tauri-apps/api/mocks";
   import { defineMeta } from "@storybook/sveltekit";
   import { mockBackend } from "../../stories/backend";
-  import { notes, sessions } from "../../stories/fixtures";
+  import { characters, notes, sessions } from "../../stories/fixtures";
   import NoteEditor from "./NoteEditor.svelte";
 
   const { Story } = defineMeta({
@@ -13,7 +13,7 @@
     component: NoteEditor,
     // It takes focus on mount, which would scroll a page showing every story.
     tags: ["!autodocs"],
-    args: { note: notes[1], sessions, onclose: () => {} },
+    args: { note: notes[1], sessions, characters, onclose: () => {} },
   });
 
   function failEverySave() {

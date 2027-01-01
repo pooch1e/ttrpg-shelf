@@ -112,51 +112,11 @@ impl Catalogue {
         ensure_row_changed(changed, Error::NoteNotFound(id))
     }
 
-    /// Sets which session and character of its campaign a note belongs to. This
-    /// isn't an edit, so the note keeps its place in the list.
-    pub fn move_note(&self, id: i64, session: Option<i64>, character: Option<i64>) -> Result<()> {
-        self.ensure_links_in(self.note(id)?.campaign_id, session, character)?;
-        self.conn.execute(
-            "UPDATE notes SET session_id = ?2, character_id = ?3 WHERE id = ?1",
-            params![id, session, character],
-        )?;
-        Ok(())
-    }
-
     pub fn delete_note(&self, id: i64) -> Result<()> {
         let deleted = self
             .conn
             .execute("DELETE FROM notes WHERE id = ?1", params![id])?;
         ensure_row_changed(deleted, Error::NoteNotFound(id))
-    }
-
-    /// A note's session and character must belong to its own campaign.
-    fn ensure_links_in(
-        &self,
-        campaign: i64,
-        session: Option<i64>,
-        character: Option<i64>,
-    ) -> Result<()> {
-        let belongs = |table: &str, id: i64| -> rusqlite::Result<bool> {
-            self.conn.query_row(
-                &format!(
-                    "SELECT EXISTS (SELECT 1 FROM {table} WHERE id = ?1 AND campaign_id = ?2)"
-                ),
-                params![id, campaign],
-                |row| row.get(0),
-            )
-        };
-        if let Some(id) = session
-            && !belongs("sessions", id)?
-        {
-            return Err(Error::SessionNotFound(id));
-        }
-        if let Some(id) = character
-            && !belongs("characters", id)?
-        {
-            return Err(Error::CharacterNotFound(id));
-        }
-        Ok(())
     }
 }
 

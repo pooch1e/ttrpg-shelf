@@ -13,6 +13,7 @@ mod folder_tree;
 mod json;
 mod labels;
 mod migrations;
+mod note_links;
 mod notes;
 mod query;
 mod rescan;

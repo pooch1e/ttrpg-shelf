@@ -68,7 +68,11 @@ ttrpg-shelf/
 **Characters** ✅
 - A module in the right-hand sheet (⌘K) for player characters with free-form stats, sections and linked notes, and an initiative tracker.
 
+**Assistant** (next)
+- Chat that knows the campaign, and recaps written from a transcript. See the [spec](specs/assistant.md).
+
 **Stretch goals**
+- Game invitations through Google Calendar. See the [spec](specs/game-invitations.md).
 - Cover thumbnails (drawn by pdf.js, cached on disk by Rust).
 - Full-text search.
 - Highlights and notes on PDF pages.

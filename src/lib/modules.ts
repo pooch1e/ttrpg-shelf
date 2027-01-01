@@ -4,8 +4,10 @@
  * and list it here. The Add-ons screen turns each one on and off.
  */
 import Dices from "@lucide/svelte/icons/dices";
+import NotebookPen from "@lucide/svelte/icons/notebook-pen";
 import type { Component } from "svelte";
 import DiceRoller from "#lib/components/DiceRoller.svelte";
+import Notes from "#lib/components/Notes.svelte";
 import type { Icon } from "#lib/ui/icon.ts";
 
 export interface Module {
@@ -33,5 +35,13 @@ export const MODULES: Module[] = [
     icon: Dices,
     shortcut: "d",
     content: DiceRoller,
+  },
+  {
+    id: "notes",
+    title: "Notes",
+    description: "Write notes for a campaign or one of its sessions.",
+    icon: NotebookPen,
+    shortcut: "j",
+    content: Notes,
   },
 ];

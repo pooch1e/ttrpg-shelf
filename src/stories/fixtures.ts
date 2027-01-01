@@ -1,8 +1,8 @@
 /**
- * fixtures — invented books, tags and collections for stories, shaped like the
- * data the Rust backend returns.
+ * fixtures — invented books, tags, collections, campaigns and notes for
+ * stories, shaped like the data the Rust backend returns.
  */
-import type { Book, Collection, Tag } from "#lib/api.ts";
+import type { Book, Campaign, Collection, Note, Session, Tag } from "#lib/api.ts";
 
 const DAY = 86_400;
 const START = Date.UTC(2026, 10, 3) / 1000;
@@ -55,3 +55,28 @@ export const missingBook: Book = {
   lastPage: null,
   missing: true,
 };
+
+export const campaigns: Campaign[] = [
+  { id: 1, name: "The Glass Waste", sessionCount: 3, noteCount: 4 },
+  { id: 2, name: "Tuesday one-shots", sessionCount: 0, noteCount: 0 },
+];
+
+export const sessions: Session[] = [
+  { id: 3, campaignId: 1, number: 3, date: "2026-12-15", title: "The drowned archive" },
+  { id: 2, campaignId: 1, number: 2, date: "2026-12-08", title: "" },
+  { id: 1, campaignId: 1, number: 1, date: "2026-12-01", title: "Salt and lanterns" },
+];
+
+export const notes: Note[] = [
+  ["Vault door", "Three locks, one key. The **warden** knows where the other two went.", 3],
+  ["Ilse the lamplighter", "Talks to her lantern. It answers.\n\n- Wants: oil from the low moon\n- Fears: the tide bell", 2],
+  ["House rules", "- Torches last one hour at the table\n- Everyone gets one reroll a night", null],
+  ["", "", 1],
+].map(([title, body, sessionId], index) => ({
+  id: index + 1,
+  campaignId: 1,
+  title: title as string,
+  body: body as string,
+  sessionId: sessionId as number | null,
+  updatedAt: START - index * DAY,
+}));

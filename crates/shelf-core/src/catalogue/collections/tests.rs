@@ -106,3 +106,12 @@ fn add_and_remove_books() {
         Err(Error::BookNotFound(_))
     ));
 }
+
+#[test]
+fn renaming_an_unknown_collection_fails() {
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    assert!(matches!(
+        catalogue.rename_collection(99, "Zines"),
+        Err(Error::CollectionNotFound(99))
+    ));
+}

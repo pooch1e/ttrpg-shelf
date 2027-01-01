@@ -91,3 +91,12 @@ fn counts_ignore_missing_books() {
     catalogue.rescan(2).unwrap();
     assert_eq!(catalogue.tags().unwrap()[0].book_count, 1);
 }
+
+#[test]
+fn renaming_an_unknown_tag_fails() {
+    let catalogue = Catalogue::open_in_memory().unwrap();
+    assert!(matches!(
+        catalogue.rename_tag(99, "horror"),
+        Err(Error::TagNotFound(99))
+    ));
+}
